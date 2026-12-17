@@ -1,0 +1,195 @@
+% Poster SWOT côtier (français). Compilation : cd poster && lualatex poster_swot_fr.tex
+% Les figures sont produites par scripts/30_figures.py et scripts/31_architecture.py à partir des tables de
+% results/tables ; les nombres du texte viennent de valeurs.tex (scripts/32_values.py).
+\documentclass[20pt,a0paper,portrait,margin=0mm,innermargin=16mm,blockverticalspace=8mm,colspace=14mm,subcolspace=8mm]{tikzposter}
+\usepackage[french]{babel}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Heros}
+\usepackage{graphicx,booktabs,xcolor,amsmath,enumitem,tabularx}
+\usepackage[hidelinks]{hyperref}
+\input{valeurs.tex}
+\definecolor{ocean}{HTML}{1F5FAE}
+\definecolor{nuit}{HTML}{12304F}
+\definecolor{sable}{HTML}{D4541F}
+\definecolor{algue}{HTML}{2F855A}
+\definecolor{fond}{HTML}{F5F8FB}
+\definecolor{gris}{HTML}{555555}
+\usetheme{Simple}
+\colorlet{backgroundcolor}{white}
+\colorlet{framecolor}{white}
+\colorlet{blocktitlebgcolor}{nuit}
+\colorlet{blocktitlefgcolor}{white}
+\colorlet{blockbodybgcolor}{fond}
+\colorlet{blockbodyfgcolor}{black}
+\colorlet{titlebgcolor}{white}
+\colorlet{titlefgcolor}{nuit}
+\defineblockstyle{Plat}{titlewidthscale=1, bodywidthscale=1, titleleft, titleoffsetx=0pt, titleoffsety=0pt,
+  bodyoffsetx=0mm, bodyoffsety=12mm, bodyverticalshift=12mm, roundedcorners=6, linewidth=0pt,
+  titleinnersep=8mm, bodyinnersep=10mm}{
+  \draw[color=framecolor, fill=blockbodybgcolor, rounded corners=\blockroundedcorners] (blockbody.south west) rectangle (blockbody.north east);
+  \ifBlockHasTitle
+    \draw[color=framecolor, fill=blocktitlebgcolor, rounded corners=\blockroundedcorners] (blocktitle.south west) rectangle (blocktitle.north east);
+  \fi}
+\useblockstyle{Plat}
+\setlist{leftmargin=1.1em,itemsep=3pt,topsep=3pt}
+\newcommand{\Sw}[1]{\textcolor{ocean}{\textbf{#1}}}
+\newcommand{\Sd}[1]{\textcolor{algue}{\textbf{#1}}}
+\newcommand{\fig}[2][1]{\begin{center}\includegraphics[width=#1\linewidth]{#2}\end{center}}
+\newcounter{numfig}\newcounter{numtab}
+\newcommand{\figcap}[1]{\stepcounter{numfig}{\small\textbf{Figure \thenumfig.} #1\par}\vspace{2mm}}
+\newcommand{\tabcap}[1]{\stepcounter{numtab}{\small\textbf{Tableau \thenumtab.} #1\par}\vspace{1mm}}
+\newcommand{\sous}[1]{\par\vspace{3mm}{\color{nuit}\large\bfseries #1\par}\vspace{1mm}}
+\newcommand{\cle}[1]{\vspace{3mm}\colorbox{ocean!12}{\parbox{0.97\linewidth}{\vspace{3mm}#1\vspace{3mm}}}\vspace{2mm}}
+\newcommand{\m}{\,m}
+
+\settitle{
+\centering
+{\color{nuit}\fontsize{62}{74}\selectfont\bfseries SWOT au service du littoral\\[4mm]
+\fontsize{44}{54}\selectfont topographie des estrans d'Arcachon et pentes de la Gironde\par}
+\vspace{8mm}
+{\fontsize{38}{46}\selectfont\color{black}\textbf{Mamadou Galy DIALLO}\par}
+\vspace{3mm}
+{\fontsize{28}{36}\selectfont\color{gris}galy.quantum@gmail.com \quad -- \quad github.com/mamadou-g-diallo/swot-coastal-france\par}
+\vspace{7mm}
+{\color{ocean}\rule{\linewidth}{5mm}}
+}
+
+\tikzposterlatexaffectionproofoff
+\graphicspath{{../results/figures/}}
+\begin{document}
+\maketitle[width=0.95\paperwidth, titletotopverticalspace=10mm, titletoblockverticalspace=6mm]
+
+\begin{columns}
+% ===================================================================== colonne gauche
+\column{0.5}
+
+\block{1. Introduction}{
+Depuis fin 2022, la mission \textbf{SWOT} (NASA--CNES) mesure par interférométrie radar en bande Ka
+(instrument KaRIn) la hauteur des surfaces en eau sur deux fauchées de 50\,km, avec une résolution de
+quelques dizaines de mètres [1]. Les produits haute résolution \textbf{PIXC} (nuage de points) et
+\textbf{Raster} (grille de 100\,m) ouvrent deux usages côtiers. Le premier : à marée basse, les vasières
+émergées restent humides et brillantes, et leur hauteur interférométrique \textit{est} la topographie de
+l'estran [2]. Le second : SWOT donne d'un seul coup une ligne d'eau sur toute la longueur d'un estuaire,
+là où les marégraphes ne fournissent que des points [1]. Les méthodes optiques de « ligne d'eau » [4]
+exigent, elles, un niveau d'eau connu pour chaque image ; SWOT peut le fournir [3].
+\sous{Objectif}
+Tester sur données réelles, de bout en bout, la faisabilité de deux applications :
+\textbf{(axe 1)} reconstruire la topographie de l'estran du Bassin d'Arcachon et la valider contre le
+LiDAR HD de l'IGN ; \textbf{(axe 2)} caractériser les niveaux et les pentes de la surface de l'eau le
+long de l'estuaire de la Gironde, contre six marégraphes REFMAR. La complémentarité avec
+\Sd{Sentinel-2} est évaluée sur l'axe 1.
+}
+
+\block{2. Données et chaîne de traitement}{
+\tabcap{Données utilisées (juillet 2023 -- décembre 2026, toutes en accès libre).}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule
+Produit & Usage & Volume \\
+\midrule
+\Sw{SWOT L2 HR PIXC} (v.\,D) & Arcachon : passes 348 (076R) et 113 (233L) & \vNpassArc{} passages \\
+\Sw{SWOT L2 HR Raster 100 m} & Gironde : passes 042, 113, 348, 419 & \vNprofGir{} acquisitions \\
+\Sd{Sentinel-2 L2A} (Coll.~1) & masques d'eau NDWI, tuile 30TXQ & \vNsTwo{} / \vNsTwoTot{} scènes \\
+Marégraphes REFMAR (SHOM) & niveaux 1\,min, ZH $\rightarrow$ IGN69 & 7 stations \\
+LiDAR HD (IGN) & référence topographique, 2\,m $\rightarrow$ 10/50\,m & lagune \\
+Grille RAF20 (IGN) & ellipsoïde $\rightarrow$ altitude NGF-IGN69 & -- \\
+\bottomrule
+\end{tabularx}\end{center}
+\vspace{3mm}
+\fig[0.64]{architecture_fr.png}
+\figcap{Chaîne de traitement du paquet libre \texttt{swot\_coastal} (testé, intégration continue). Les
+sous-ensembles SWOT sont extraits côté serveur par OPeNDAP : 20 à 75\,Mo par acquisition au lieu de 0,9\,Go.
+Corrections : marées solide, de charge et polaire retirées, altitude NGF-IGN69 par RAF20.}
+}
+
+\block{3. Axe 1 -- Topographie de l'estran d'Arcachon}{
+\fig[0.70]{a1_site_tide_fr.png}
+\figcap{a) MNT LiDAR HD et lagune analysée (tirets) ; les plages océaniques, la flèche du Cap Ferret et la
+passe sont exclues. b) Niveau d'eau à Eyrac lors des passages SWOT et Sentinel-2. Seuls les
+\vNpassLow{} passages SWOT sous 0\,m IGN69 servent au MNT.}
+\fig[0.95]{a1_dem_maps_fr.png}
+\figcap{MNT SWOT à 50\,m (médiane des hauteurs des cellules émergées, \vNpassLow{} passages), LiDAR HD
+moyenné à 50\,m, et écart.}
+\fig[0.95]{a1_scatter_errors_fr.png}
+\figcap{a) SWOT contre LiDAR. b) Erreur selon l'altitude pour les trois méthodes. c) Erreur des cellules
+émergées selon la distance à la trace au sol.}
+\cle{\textbf{Hauteurs SWOT directes, 50\,m} : écart médian \textbf{\vSWmed\m}, NMAD \textbf{\vSWnmad\m},
+RMSE \vSWrmse\m, $r$ = \vSWr, \textbf{\vSWcov\,\%} de l'estran couvert. Sur les vasières planes, le NMAD
+tombe à \vSWflatNmad\m. Les erreurs de plus de 1\,m (\vSWgtOne\,\% des cellules) se concentrent sur
+les berges de chenaux, les digues et les prés salés.}
+}
+
+% ===================================================================== colonne droite
+\column{0.5}
+
+\block{3 (suite). Complémentarité avec Sentinel-2}{
+\fig[0.95]{a1_s2_dems_fr.png}
+\figcap{MNT à 10\,m. a) Ligne d'eau : pour chaque pixel, le niveau d'Eyrac qui sépare le mieux ses
+observations mouillées et sèches. b) Fréquence d'immersion transformée en altitude par une régression
+isotone apprise sur le MNT SWOT, \textbf{sans marégraphe}. c) Relation apprise (trait) et contrôle LiDAR (points).}
+\tabcap{Validation contre le LiDAR HD (lagune, $-$1 à +2,9\,m IGN69). Entre parenthèses : plage d'altitude
+observable par Sentinel-2 (\vSsLmin{} à \vSsLmax\m).}
+\begin{center}{\renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{12pt}
+\begin{tabular}{lcccc}
+\toprule
+Méthode & médiane (m) & NMAD (m) & RMSE (m) & couverture \\
+\midrule
+\Sw{SWOT direct}, 50\,m & \vSWmed & \vSWnmad & \vSWrmse & \vSWcov\,\% \\
+\Sd{S2} ligne d'eau + marégraphe, 10\,m & \vWLmed{} (\vWLobsMed) & \vWLnmad{} (\vWLobsNmad) & \vWLrmse{} (\vWLobsRmse) & \vWLcov\,\% \\
+\Sd{S2} fréquence calibrée par \Sw{SWOT}, 10\,m & \vCALmed{} (\vCALobsMed) & \vCALnmad{} (\vCALobsNmad) & \vCALrmse{} (\vCALobsRmse) & \vCALcov\,\% \\
+\bottomrule
+\end{tabular}}\end{center}
+}
+
+\block{4. Axe 2 -- Niveaux et pentes le long de la Gironde}{
+\fig[0.66]{a2_map_hovmoller_fr.png}
+\figcap{a) Surface de l'eau SWOT (Raster 100\,m, pixels à moins de 6\,km de l'axe) et marégraphes.
+b) Profils de 2\,km de \vNprofGir{} acquisitions, classés par niveau à Richard : l'onde de marée se lit
+d'un coup sur 80\,km.}
+\fig[0.95]{a2_validation_slopes_fr.png}
+\figcap{a) Médiane SWOT à moins de 3\,km du marégraphe contre la mesure au même instant. b) Écart par
+marégraphe. c) Pente de la surface (Theil--Sen) : SWOT contre la pente entre marégraphes sur le même tronçon.}
+\cle{\textbf{\vNmatchGir{} comparaisons} : écart médian \textbf{\vGIRmed\m}, NMAD \textbf{\vGIRnmad\m},
+RMSE \vGIRrmse\m{} (\vGIRcleanRmse\m{} sans l'unique erreur grossière), $r$ = \vGIRr.
+\textbf{Pentes} (\vSLn{} profils) : $r$ = \vSLr, régression \vSLreg{} $\pm$ \vSLregSe, erreur NMAD
+\vSLnmad\,cm/km, pour des pentes typiques de $\pm$1 à 3\,cm/km.}
+}
+
+\block{5. Bilan de faisabilité}{
+\begin{tabularx}{\linewidth}{@{}p{0.17\linewidth}X@{}}
+\toprule
+\textbf{Axe 1} \newline \textcolor{algue}{\textbf{faisable}} &
+SWOT cartographie l'estran directement, avec une précision robuste de 0,1 à 0,15\,m à 50\,m, sur
+\vSWcov\,\% de la lagune. Sentinel-2 calibré par SWOT donne un MNT à 10\,m \textbf{sans marégraphe}.
+\textit{Limites} : il faut des passages de marée basse (\vNpassLow{} sur \vNpassArc) ; les queues
+d'erreur (RMSE $\approx$ 0,5\,m) viennent des berges, des digues et des prés salés ; le biais commun de
+quelques cm relève du référentiel ; la passe et les plages océaniques n'ont pas été évaluées. \\
+\midrule
+\textbf{Axe 2} \newline \textcolor{algue}{\textbf{faisable}} &
+Les niveaux de la Gironde sont mesurés à \vGIRnmad\m{} près et les pentes à \vSLnmad\,cm/km près, dans
+toutes les phases de marée. \textit{Limites} : biais de $-$10 à 0\,cm selon le marégraphe ; la Garonne
+en amont du Bec d'Ambès (300 à 500\,m de large) demande le PIXC plutôt que le Raster ; il faut contrôler
+la qualité des marégraphes (paliers figés). \\
+\bottomrule
+\end{tabularx}
+\vspace{2mm}
+\textbf{Perspectives} : PIXC sur la Garonne et les chenaux, MNT par passage pour suivre les évolutions
+morphologiques, autres sites (baie du Mont-Saint-Michel, Loire) et intégration de la chaîne dans les
+traitements Sentinel-2 existants.
+}
+
+\block{Références}{\footnotesize
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.1em,itemsep=1pt]
+\item Fu \textit{et al.} (2024), \textit{Geophysical Research Letters} 51, e2023GL107652.
+\item Salameh \textit{et al.} (2024), \textit{Remote Sensing of Environment}.
+\item Sun \textit{et al.} (2025), \textit{Geophysical Research Letters}.
+\item Mason \textit{et al.} (1995), \textit{Geophysical Research Letters} 22, 3187--3190.
+\item Höhle \& Höhle (2009), \textit{ISPRS J. Photogramm. Remote Sens.} 64, 398--406 (NMAD).
+\end{enumerate}
+\vspace{2mm}
+{\color{gris}\textbf{Données} : SWOT L2 HR PIXC et Raster, version D (NASA/CNES, PO.DAAC) ; REFMAR (SHOM et
+partenaires) ; LiDAR HD et RAF20 (IGN, Licence ouverte) ; Copernicus Sentinel-2 (ESA, UE ; Earth Search).
+\textbf{Code} : \texttt{swot\_coastal}, github.com/mamadou-g-diallo/swot-coastal-france (Apache-2.0).\par}
+}
+\end{columns}
+\end{document}
