@@ -1,0 +1,145 @@
+"""Step 11 - Axis 1: intertidal DEM from SWOT direct heights, and validation against LiDAR HD.
+
+* A 50-m cell is *emerged* in a pass when its median NGF-IGN69 height exceeds the tide
+  level by max(0.20 m, 2 x NMAD/sqrt(n)); its height is then a topographic measurement.
+* DEM = median of the emerged heights over all passes (and a stricter version requiring
+  at least 2 passes).
+* Validation domain: LiDAR HD cells (50 m mean of the 10-m means) between -1.0 m and the
+  highest astronomical tide (2.9 m IGN69), excluding cells that were under water at the
+  LiDAR flight (flat surfaces) and cells with < 80 % valid LiDAR coverage.
+* Error budget per pass: bias/NMAD of emerged cells vs cross-track distance, tide level,
+  height above water.
+Outputs: results/tables/axis1_swot_*.csv, <DATA>/work/<site>/dem_swot_50m.tif (+ figures data).
+
+Usage: python scripts/11_axis1_dem.py arcachon
+"""
+
+import json
+import sys
+
+import numpy as np
+import pandas as pd
+from common import DATA, TABLES, site
+
+from swot_coastal import datum, intertidal, stats
+from swot_coastal.gridding import Grid, block_reduce, write_geotiff
+
+name = sys.argv[1] if len(sys.argv) > 1 else "arcachon"
+s = site(name)
+lo0, la0, lo1, la1 = s["bbox"]
+x, y = datum.to_lambert93([lo0, lo1, lo0, lo1], [la0, la0, la1, la1])
+g10 = Grid.from_bounds(min(x), min(y), max(x), max(y), s["grid_res_m"])
+f = int(s["swot_res_m"] / s["grid_res_m"])
+g = g10.coarsen(f)
+work = DATA / "work" / name
+import rasterio  # noqa: E402
+
+with rasterio.open(DATA / "reference" / name / "ref_lidarhd_10m_mean.tif") as src:
+    ref10 = src.read(1)
+with rasterio.open(DATA / "reference" / name / "ref_lidarhd_10m_std.tif") as src:
+    std10 = src.read(1)
+LO, HI = -1.0, s["intertidal_range_ign69"][1]
+water_at_flight = (std10 < 0.02) & (ref10 < -0.9)
+valid10 = np.isfinite(ref10) & ~water_at_flight
+ref10_dom = np.where(valid10, ref10, np.nan)
+ref50 = block_reduce(ref10_dom, f, np.nanmean, min_valid=0.8)
+ref50 = ref50[: g.ny, : g.nx]
+
+def polygon_mask(grid, poly_lonlat):
+    from shapely import contains_xy
+    from shapely.geometry import Polygon
+
+    px, py = datum.to_lambert93([p[0] for p in poly_lonlat], [p[1] for p in poly_lonlat])
+    X, Y = grid.centers()
+    return contains_xy(Polygon(zip(px, py)), X, Y)
+
+
+lagoon50 = polygon_mask(g, s["lagoon_polygon"])
+dom50 = np.isfinite(ref50) & (ref50 >= LO) & (ref50 <= HI) & lagoon50
+T_LOW = s["low_tide_max_ign69"]
+MARGIN = s["emerged_margin_m"]
+
+passes = pd.read_csv(TABLES / f"axis1_passes_{name}.csv")
+H, E, CT, LV, NM, CN, SG = [], [], [], [], [], [], []
+keep = []
+for r in passes.itertuples():
+    z = np.load(work / "passes" / f"{r.granule}.npz", allow_pickle=True)
+    if not np.isfinite(r.tide_ign69):
+        continue
+    h, nm, cn = z["h"], z["nmad"], z["count"]
+    em = intertidal.emerged_cells(h, nm, cn, r.tide_ign69, k=2.0, floor=MARGIN)
+    H.append(h)
+    E.append(em)
+    CT.append(z["ct"])
+    NM.append(nm)
+    CN.append(cn)
+    SG.append(z["sig0"])
+    LV.append(r.tide_ign69)
+    keep.append(r)
+H, E, CT = np.stack(H), np.stack(E), np.stack(CT)
+LV = np.array(LV)
+low = LV <= T_LOW
+dem1, n_em = intertidal.combine_passes(H[low], E[low], min_passes=1)
+dem2, _ = intertidal.combine_passes(H[low], E[low], min_passes=2)
+
+# sensitivity of the DEM to the low-tide threshold (all other settings fixed)
+sens = []
+for T in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 9.9):
+    sel = LV <= T
+    if sel.sum() == 0:
+        continue
+    d_, _ = intertidal.combine_passes(H[sel], E[sel], min_passes=1)
+    m_ = dom50 & np.isfinite(d_)
+    st_ = stats.error_stats(d_[m_], ref50[m_])
+    sens.append({"tide_max_ign69": T, "n_passes": int(sel.sum()), "coverage": m_.sum() / dom50.sum(),
+                 "bias": st_["bias"], "median": st_["median"], "std": st_["std"], "rmse": st_["rmse"],
+                 "nmad": st_["nmad"]})
+pd.DataFrame(sens).to_csv(TABLES / "axis1_swot_sensitivity_tide.csv", index=False)
+print(pd.DataFrame(sens).round(3).to_string(index=False), flush=True)
+write_geotiff(work / "dem_swot_50m.tif", dem1.astype(np.float32), g)
+write_geotiff(work / "dem_swot_50m_n.tif", n_em.astype(np.float32), g)
+np.savez_compressed(work / "axis1_swot_arrays.npz", dem1=dem1, dem2=dem2, n_em=n_em, ref50=ref50, dom50=dom50)
+
+# --- global validation
+res = {}
+for label, dem in (("swot_direct_min1pass", dem1), ("swot_direct_min2pass", dem2)):
+    m = dom50 & np.isfinite(dem)
+    st = stats.error_stats(dem[m], ref50[m])
+    st["coverage_of_domain"] = float(m.sum() / dom50.sum())
+    res[label] = st
+# reference-elevation dependent errors
+m = dom50 & np.isfinite(dem1)
+bins = stats.binned_stats(ref50[m], dem1[m] - ref50[m], np.arange(-1.0, 3.01, 0.5))
+pd.DataFrame(bins).to_csv(TABLES / "axis1_swot_error_vs_elevation.csv", index=False)
+
+# --- per-pass error budget (emerged cells only)
+rows = []
+for k, r in enumerate(keep):
+    m = E[k] & dom50
+    st = stats.error_stats(H[k][m], ref50[m])
+    rows.append({"granule": r.granule, "pass": r._2, "time": r.time, "tide_ign69": r.tide_ign69,
+                 "emerged_cells": int(m.sum()), "emerged_frac_domain": float(m.sum() / dom50.sum()),
+                 "bias": st["bias"], "nmad": st["nmad"], "rmse": st["rmse"], "median": st["median"]})
+pp = pd.DataFrame(rows)
+pp.to_csv(TABLES / "axis1_swot_per_pass.csv", index=False)
+
+# --- error vs cross-track (all emerged cells, all passes)
+allm = E & dom50[None]
+d = (H - ref50[None])[allm]
+ct = CT[allm] / 1000
+ctb = stats.binned_stats(ct, d, np.arange(0, 66, 5))
+pd.DataFrame(ctb).to_csv(TABLES / "axis1_swot_error_vs_crosstrack.csv", index=False)
+# --- error vs height above the water level
+above = (H - LV[:, None, None])[allm]
+ab = stats.binned_stats(above, d, np.array([0.2, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0]))
+pd.DataFrame(ab).to_csv(TABLES / "axis1_swot_error_vs_above_water.csv", index=False)
+
+# --- emerged cells that are actually below the tide (classification check): fraction of all cells
+summary = {"site": name, "n_passes": len(keep), "n_passes_used": int(low.sum()), "tide_max": T_LOW, "n_passes_low_tide_below_0m": int((LV < 0).sum()),
+           "domain_cells_50m": int(dom50.sum()), "validation": res}
+(TABLES / f"axis1_swot_summary_{name}.json").write_text(json.dumps(summary, indent=1))
+pd.DataFrame(res).T.to_csv(TABLES / "axis1_swot_validation.csv")
+print(json.dumps(summary, indent=1), flush=True)
+print(pp.sort_values("tide_ign69").to_string(index=False), flush=True)
+print(pd.DataFrame(ctb).to_string(index=False), flush=True)
+print(pd.DataFrame(ab).to_string(index=False), flush=True)

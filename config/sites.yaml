@@ -15,6 +15,18 @@ arcachon:
   tide_gauge: 190          # REFMAR ARCACHON_EYRAC (ZH = -1.98 m IGN69)
   reference: lidarhd       # IGN LiDAR HD DTM (NGF-IGN69)
   intertidal_range_ign69: [-2.1, 2.9]   # LAT..HAT approx. from REFMAR (PBMA -0.08 ZH, PHMA 4.91 ZH)
+  mean_sea_level_ign69: 0.50             # REFMAR mean level 2.48 m ZH
+  # lagoon interior used for validation: excludes the oceanic beaches, the Cap Ferret spit and the
+  # inlet banks (Arguin), where waves and inlet hydrodynamics decouple the water level from Eyrac
+  lagoon_polygon:
+    - [-1.2290, 44.7820]
+    - [-0.9904, 44.7908]
+    - [-0.9755, 44.5804]
+    - [-1.1692, 44.5733]
+    - [-1.1760, 44.6645]
+    - [-1.2201, 44.6629]
+  low_tide_max_ign69: 0.0   # passes used for the direct DEM (tide level at or below this value)
+  emerged_margin_m: 0.30
   sentinel2:
     start: "2023-07-26"
     end: "2026-12-15"

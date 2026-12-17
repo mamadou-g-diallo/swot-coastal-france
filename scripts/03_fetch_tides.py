@@ -20,6 +20,11 @@ for name in sys.argv[1:] or ["arcachon", "gironde"]:
     for sid in ids:
         cache = DATA / "tide" / "refmar"
         info = tide.station_info(sid, cache)
+        try:
+            tide.zh_to_ign69_offset(info)
+        except (ValueError, KeyError):
+            print(f"{info['name']}: pas de rattachement ZH/IGN69 publié, station écartée", flush=True)
+            continue
         ser = tide.load_series(sid, START, END, cache, progress=Progress(42, f"REFMAR {info['name']}"))
         out = DATA / "tide" / f"{sid}.parquet"
         ser.to_parquet(out, index=False)
