@@ -1,0 +1,10 @@
+swot-coastal-france
+Copyright 2026 Mamadou Galy Diallo
+
+This product includes software developed by Mamadou Galy Diallo
+(https://github.com/mamadou-g-diallo/swot-coastal-france), licensed under the Apache License, Version 2.0.
+
+SWOT data: NASA/CNES, distributed by NASA PO.DAAC (Earthdata).
+Tide-gauge data: REFMAR / SHOM and partner networks.
+Reference elevation: IGN LiDAR HD and RGE ALTI (Licence Ouverte Etalab 2.0).
+Copernicus Sentinel-2 data are provided by ESA and the European Union (Earth Search, Element 84).

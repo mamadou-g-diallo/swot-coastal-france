@@ -1,0 +1,198 @@
+"""Server-side subsetting of SWOT granules through the NASA Earthdata OPeNDAP (Hyrax) service.
+
+A full PIXC tile weighs about 0.9 GB. Over a coastal site only a few percent of
+the points are needed, so instead of downloading whole granules we:
+
+1. read the dataset structure (``.dmr.xml``) to get the size of the point dimension;
+2. read a strided sample of latitude/longitude to locate the contiguous index range
+   covering the area of interest (PIXC points are stored line by line along track);
+3. request only the needed variables over that index range, in blocks, and keep the
+   points that fall inside the bounding box.
+
+Authentication uses an Earthdata Login bearer token obtained by ``earthaccess``
+from the user's ``~/.netrc``; the token is never written to disk or logged.
+Every request is retried with exponential back-off.
+"""
+
+from __future__ import annotations
+
+import io
+import time
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+OPENDAP_ROOT = "https://opendap.earthdata.nasa.gov/collections/{ccid}/granules/{granule}"
+_DAP4_NS = "{http://xml.opendap.org/ns/DAP/4.0#}"
+
+
+def make_session():
+    """Return a ``requests.Session`` carrying an Earthdata bearer token."""
+    import earthaccess
+    import requests
+
+    auth = earthaccess.login(strategy="netrc")
+    s = requests.Session()
+    s.headers["Authorization"] = "Bearer " + auth.token["access_token"]
+    return s
+
+
+def granule_url(ccid: str, granule: str) -> str:
+    return OPENDAP_ROOT.format(ccid=ccid, granule=granule)
+
+
+def _get(session, url, params=None, timeout=600, retries=6):
+    delay = 5.0
+    last = None
+    for _ in range(retries):
+        try:
+            r = session.get(url, params=params, timeout=timeout)
+            if r.status_code == 200:
+                return r
+            last = RuntimeError(f"HTTP {r.status_code} for {url.split('/')[-1]}")
+            if r.status_code in (400, 401, 403, 404):
+                break
+        except Exception as e:  # network errors: retry
+            last = e
+        time.sleep(delay)
+        delay = min(delay * 2, 120)
+    raise RuntimeError(f"OPeNDAP request failed: {last}")
+
+
+def parse_dmr(xml_text: str) -> dict:
+    """Parse a DAP4 DMR: dimensions, and per-variable type/dims/attributes.
+
+    Returns ``{"dims": {name: size}, "vars": {"/group/var": {"type", "dims", "attrs"}}}``.
+    """
+    root = ET.fromstring(xml_text)
+    out = {"dims": {}, "vars": {}}
+    numeric = {"Float32", "Float64", "Int8", "Int16", "Int32", "Int64",
+               "UInt8", "UInt16", "UInt32", "UInt64", "Byte", "Char"}
+
+    def walk(node, path):
+        for c in node:
+            tag = c.tag.replace(_DAP4_NS, "")
+            if tag == "Dimension":
+                out["dims"][(path + "/" + c.get("name")).lstrip("/")] = int(c.get("size"))
+            elif tag == "Group":
+                walk(c, path + "/" + c.get("name"))
+            elif tag in numeric:
+                attrs = {}
+                dims = []
+                for a in c:
+                    atag = a.tag.replace(_DAP4_NS, "")
+                    if atag == "Attribute":
+                        vals = [v.text for v in a if v.tag.endswith("Value")]
+                        attrs[a.get("name")] = vals[0] if len(vals) == 1 else vals
+                    elif atag == "Dim":
+                        dims.append(a.get("name"))
+                out["vars"][path + "/" + c.get("name")] = {"type": tag, "dims": dims, "attrs": attrs}
+
+    walk(root, "")
+    return out
+
+
+def get_dmr(session, url) -> dict:
+    return parse_dmr(_get(session, url + ".dmr.xml", timeout=180).text)
+
+
+def fetch_vars(session, url, variables, slices=None) -> dict:
+    """Fetch variables (DAP4 paths) with optional index slices, return numpy arrays.
+
+    ``slices`` maps a variable path to a string such as ``"[100:1:200]"`` (inclusive).
+    """
+    import h5py
+
+    slices = slices or {}
+    ce = ";".join(v + slices.get(v, "") for v in variables)
+    r = _get(session, url + ".dap.nc4", params={"dap4.ce": ce})
+    out = {}
+    with h5py.File(io.BytesIO(r.content), "r") as h:
+        for v in variables:
+            ds = h[v.lstrip("/")]
+            arr = ds[()]
+            fill = ds.attrs.get("_FillValue")
+            out[v] = (arr, fill)
+    return out
+
+
+def bbox_index_range(lat, lon, bbox, stride, n_total, pad=2):
+    """Index range ``[i0, i1]`` of a strided lat/lon sample intersecting ``bbox``.
+
+    ``bbox = (lon_min, lat_min, lon_max, lat_max)``. Returns ``None`` when no
+    sampled point falls in the box. The range is padded by ``pad`` strides.
+    """
+    lon_min, lat_min, lon_max, lat_max = bbox
+    m = (lat >= lat_min) & (lat <= lat_max) & (lon >= lon_min) & (lon <= lon_max)
+    idx = np.flatnonzero(m)
+    if idx.size == 0:
+        return None
+    i0 = max(0, (idx.min() - pad) * stride)
+    i1 = min(n_total - 1, (idx.max() + pad) * stride)
+    return int(i0), int(i1)
+
+
+def subset_pixc(session, url, bbox, variables, group="pixel_cloud", stride=200,
+                block=1_500_000, progress=None):
+    """Subset a PIXC granule over ``bbox``; returns ``(dict of arrays, attrs)``.
+
+    Fill values are converted to NaN for floating variables. ``attrs`` holds the
+    variable attributes from the DMR (flag meanings, comments, units).
+    """
+    dmr = get_dmr(session, url)
+    n = dmr["dims"].get(f"{group}/points") or dmr["dims"].get("points")
+    if n is None:
+        raise RuntimeError("point dimension not found in DMR")
+    lat_v, lon_v = f"/{group}/latitude", f"/{group}/longitude"
+    s = fetch_vars(session, url, [lat_v, lon_v],
+                   {lat_v: f"[0:{stride}:{n - 1}]", lon_v: f"[0:{stride}:{n - 1}]"})
+    rng = bbox_index_range(s[lat_v][0], s[lon_v][0], bbox, stride, n)
+    attrs = {k.split("/")[-1]: v["attrs"] for k, v in dmr["vars"].items() if k.startswith(f"/{group}/")}
+    if rng is None:
+        return None, attrs
+    i0, i1 = rng
+    paths = [f"/{group}/{v}" for v in variables]
+    for p in (lat_v, lon_v):
+        if p not in paths:
+            paths.insert(0, p)
+    chunks = {p: [] for p in paths}
+    starts = list(range(i0, i1 + 1, block))
+    for k, a in enumerate(starts):
+        b = min(a + block - 1, i1)
+        got = fetch_vars(session, url, paths, {p: f"[{a}:1:{b}]" for p in paths})
+        lat, lon = got[lat_v][0], got[lon_v][0]
+        keep = (lat >= bbox[1]) & (lat <= bbox[3]) & (lon >= bbox[0]) & (lon <= bbox[2])
+        for p in paths:
+            arr, fill = got[p]
+            arr = arr[keep]
+            if fill is not None and np.issubdtype(arr.dtype, np.floating):
+                arr = np.where(arr == fill, np.nan, arr)
+            chunks[p].append(arr)
+        if progress:
+            progress(k + 1, len(starts))
+    data = {p.split("/")[-1]: np.concatenate(v) for p, v in chunks.items()}
+    return data, attrs
+
+
+def subset_raster(session, url, bbox_xy, variables, x_name="x", y_name="y"):
+    """Subset a SWOT Raster granule over a bounding box in its native UTM CRS.
+
+    ``bbox_xy = (xmin, ymin, xmax, ymax)`` in metres. Returns ``(data, x, y, attrs)``.
+    """
+    dmr = get_dmr(session, url)
+    xs = fetch_vars(session, url, [f"/{x_name}", f"/{y_name}"])
+    x, y = xs[f"/{x_name}"][0], xs[f"/{y_name}"][0]
+    ix = np.flatnonzero((x >= bbox_xy[0]) & (x <= bbox_xy[2]))
+    iy = np.flatnonzero((y >= bbox_xy[1]) & (y <= bbox_xy[3]))
+    attrs = {k.lstrip("/"): v["attrs"] for k, v in dmr["vars"].items()}
+    if ix.size == 0 or iy.size == 0:
+        return None, None, None, attrs
+    sl = f"[{iy.min()}:1:{iy.max()}][{ix.min()}:1:{ix.max()}]"
+    got = fetch_vars(session, url, [f"/{v}" for v in variables], {f"/{v}": sl for v in variables})
+    data = {}
+    for v in variables:
+        arr, fill = got[f"/{v}"]
+        if fill is not None and np.issubdtype(arr.dtype, np.floating):
+            arr = np.where(arr == fill, np.nan, arr)
+        data[v] = arr
+    return data, x[ix.min(): ix.max() + 1], y[iy.min(): iy.max() + 1], attrs

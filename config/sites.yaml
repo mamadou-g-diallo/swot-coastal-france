@@ -1,0 +1,50 @@
+# Study sites. Coordinates in degrees (WGS84); bbox = [lon_min, lat_min, lon_max, lat_max].
+# Data root: environment variable SWOT_COASTAL_DATA (default ./data, never versioned).
+
+arcachon:
+  description: "Arcachon Bay (Bassin d'Arcachon), ~115 km2 of tidal flats, mesotidal (spring range ~4 m)"
+  axis: 1
+  bbox: [-1.28, 44.58, -0.99, 44.78]
+  grid_res_m: 10           # analysis grid (Lambert-93), Sentinel-2 resolution
+  swot_res_m: 50           # SWOT binning resolution for the direct-height DEM
+  pixc:
+    short_name: SWOT_L2_HR_PIXC_D
+    passes: [348, 113]
+    # 348_075R and 348_076L only graze the bay near nadir (|cross-track| < 2 km): not used
+    tiles: ["076R", "233L"]
+  tide_gauge: 190          # REFMAR ARCACHON_EYRAC (ZH = -1.98 m IGN69)
+  reference: lidarhd       # IGN LiDAR HD DTM (NGF-IGN69)
+  intertidal_range_ign69: [-2.1, 2.9]   # LAT..HAT approx. from REFMAR (PBMA -0.08 ZH, PHMA 4.91 ZH)
+  sentinel2:
+    start: "2023-07-26"
+    end: "2026-12-15"
+    max_cloud: 60
+
+gironde:
+  description: "Gironde estuary and tidal Garonne, macrotidal (range up to ~5-6 m at Bordeaux)"
+  axis: 2
+  bbox: [-1.12, 44.84, -0.50, 45.66]
+  raster:
+    short_name: SWOT_L2_HR_Raster_100m_D
+    grid: UTM30T
+  pixc:
+    short_name: SWOT_L2_HR_PIXC_D
+  epsg_utm: 32630
+  # channel axis from the mouth (Pointe de Grave / Royan) to Bordeaux, lon/lat
+  centerline:
+    - [-1.050, 45.600]
+    - [-0.985, 45.525]
+    - [-0.920, 45.455]
+    - [-0.850, 45.390]
+    - [-0.795, 45.335]
+    - [-0.760, 45.270]
+    - [-0.738, 45.210]
+    - [-0.705, 45.120]
+    - [-0.645, 45.070]
+    - [-0.578, 45.035]
+    - [-0.560, 45.000]
+    - [-0.546, 44.950]
+    - [-0.537, 44.905]
+    - [-0.552, 44.862]
+  max_distance_to_axis_m: 6000
+  tide_gauges: [308, 150, 191, 779, 6117, 669, 6119, 196]   # Royan .. Bordeaux

@@ -1,0 +1,26 @@
+# heavy data live in $SWOT_COASTAL_DATA (default ./data), never versioned
+data/
+*.nc
+*.parquet
+*.npz
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+# credentials
+.env
+.netrc
+*.token
