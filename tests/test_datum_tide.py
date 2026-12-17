@@ -25,6 +25,8 @@ def test_zh_offset_and_clean_and_interp():
     h[30] += 2.0  # spike
     df = tide.clean(pd.DataFrame({"time": t, "h_zh": h, "source": 1}))
     assert len(df) == 60
+    iso = pd.DataFrame({"time": t[[0, 1, 2, 3, 40]], "h_zh": [0.0, 0.01, 0.02, 0.03, -6.7], "source": 1})
+    assert len(tide.clean(iso)) == 4  # isolated sample dropped
     ser = pd.DataFrame({"time": df["time"], "h_ign69": df["h_zh"] - 1.98})
     v = tide.level_at(ser, [pd.Timestamp("2025-01-01 00:10:30")])
     assert v[0] == pytest.approx(10.5 / 60 - 1.98, abs=1e-6)
@@ -38,3 +40,12 @@ def test_tide_phase_rising():
     ser = pd.DataFrame({"time": t, "h_ign69": h})
     p = tide.tide_phase(ser, t[60])
     assert p["rising"] is True and 0 < p["fraction"] < 1
+
+
+def test_flatline_removed():
+    t = pd.date_range("2025-01-01", periods=100, freq="1min")
+    h = 2 * np.sin(2 * np.pi * np.arange(100) / 745.0)
+    h[40:70] = 2.48  # frozen sensor for 30 min
+    df = tide.clean(pd.DataFrame({"time": t, "h_zh": h, "source": 1}))
+    assert len(df) == 70 and not np.isclose(df["h_zh"], 2.48).any()
+    assert tide.flatline_mask(np.array([1, 1, 2, 2, 2]), min_run=3).tolist() == [False, False, True, True, True]

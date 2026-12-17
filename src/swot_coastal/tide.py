@@ -89,14 +89,49 @@ def fetch_month(station_id: int, month_start, cache_dir, sources=(1,)) -> pd.Dat
     return df
 
 
-def clean(df: pd.DataFrame, spike=0.3, window=11) -> pd.DataFrame:
-    """Remove duplicated stamps and spikes (> ``spike`` m from a rolling median)."""
+def flatline_mask(values, min_run=20) -> np.ndarray:
+    """True for samples inside runs of >= ``min_run`` identical consecutive values (frozen sensor)."""
+    v = np.asarray(values)
+    if v.size == 0:
+        return np.zeros(0, bool)
+    change = np.r_[True, v[1:] != v[:-1]]
+    run_id = np.cumsum(change)
+    counts = np.bincount(run_id)
+    return counts[run_id] >= min_run
+
+
+def clean(df: pd.DataFrame, spike=0.3, window=11, flat_run=20, burst=1.0, range_pad=1.0) -> pd.DataFrame:
+    """Remove duplicated stamps, frozen-sensor plateaus and spikes.
+
+    * values more than ``range_pad`` m outside the 0.1-99.9 % quantiles of the series;
+    * plateaus: >= ``flat_run`` identical consecutive values (20 min at 1-min sampling; a real
+      tide never stays constant to the millimetre that long);
+    * spikes: more than ``spike`` m from a rolling median over ``window`` minutes;
+    * bursts: more than ``burst`` m from a centred 61-min rolling median.
+    """
     if df.empty:
         return df
     df = df.sort_values(["time", "source"]).drop_duplicates("time", keep="first")
     df = df[np.isfinite(df["h_zh"])]
-    med = df["h_zh"].rolling(window, center=True, min_periods=3).median()
-    return df[(df["h_zh"] - med).abs() <= spike].reset_index(drop=True)
+    df = df[~flatline_mask(df["h_zh"].to_numpy(), flat_run)]
+    # climatological plausibility: within 1 m of the 0.1 / 99.9 % quantiles of the series
+    if len(df) > 1000:
+        q0, q1 = np.quantile(df["h_zh"], [0.001, 0.999])
+        df = df[(df["h_zh"] >= q0 - range_pad) & (df["h_zh"] <= q1 + range_pad)]
+    # time-based windows (samples on both sides of a data gap are not compared), adapted to the
+    # sampling step (1 min for most REFMAR gauges, 5-10 min for some Vigicrues gauges)
+    step = float(np.nanmedian(np.diff(df["time"].to_numpy()).astype("timedelta64[s]").astype(float))) / 60
+    w_short = max(window, 5 * step)
+    ser = df.set_index("time")["h_zh"]
+    med = ser.rolling(f"{w_short:.0f}min", center=True, min_periods=3).median().to_numpy()
+    # isolated samples (fewer than 3 values in the window) cannot be checked and are dropped
+    keep = np.isfinite(med) & (np.abs(df["h_zh"].to_numpy() - med) <= spike)
+    df = df[keep]
+    # bursts of bad values lasting several minutes: compare with a 61-min median (a tide curve
+    # departs from its centred hourly median by a few decimetres at most, at high/low water)
+    med_long = df.set_index("time")["h_zh"].rolling("61min", center=True, min_periods=3).median().to_numpy()
+    keep = np.isnan(med_long) | (np.abs(df["h_zh"].to_numpy() - med_long) <= burst)
+    return df[keep].reset_index(drop=True)
 
 
 def load_series(station_id: int, start, end, cache_dir, sources=(1,), progress=None) -> pd.DataFrame:

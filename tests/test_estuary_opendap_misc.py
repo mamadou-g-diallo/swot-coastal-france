@@ -36,6 +36,9 @@ def test_profile_and_slope():
     p = estuary.profile(s, h, bin_km=2)
     sl = estuary.slope(p)
     assert abs(sl["slope_cm_per_km"] - 20) < 0.5
+    p.loc[3, "h_median"] += 5.0  # one aberrant bin
+    assert abs(estuary.slope(p, robust=True)["slope_cm_per_km"] - 20) < 1.0
+    assert abs(estuary.slope(p)["slope_cm_per_km"] - 20) > 1.0
 
 
 def test_along_channel():

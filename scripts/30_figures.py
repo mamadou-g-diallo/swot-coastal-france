@@ -21,6 +21,8 @@ from swot_coastal import datum, estuary  # noqa: E402
 from swot_coastal.gridding import Grid  # noqa: E402
 
 lang = sys.argv[1] if len(sys.argv) > 1 else "fr"
+SHORT = {"ROYAN_VIGICRUES": "Royan", "RICHARD": "Richard", "LAMENA": "Lamena", "PAUILLAC_TROMPELOUP": "Pauillac",
+         "FORT_MEDOC": "Fort Médoc", "LE_MARQUIS": "Le Marquis"}
 FR = lang == "fr"
 plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11, "figure.dpi": 100,
                      "savefig.dpi": 200, "axes.spines.top": False, "axes.spines.right": False})
@@ -32,6 +34,9 @@ def tr(fr, en):
 
 
 def save(fig, name):
+    for ax in fig.axes[1:]:
+        if ax.get_ylabel() == "y Lambert-93 (km)":
+            ax.set_ylabel("")
     fig.savefig(FIGS / f"{name}_{lang}.png", bbox_inches="tight")
     plt.close(fig)
     print("figure", name, flush=True)
@@ -92,12 +97,13 @@ u = s2sc[s2sc["used"]]["tide_ign69"]
 axs[1].plot(u, np.full(u.size, 0.54), "o", color=C_S2, ms=5, alpha=0.7,
             label=tr(f"Sentinel-2 retenues ({u.size})", f"Sentinel-2 used ({u.size})"))
 axs[1].axvline(A["low_tide_max_ign69"], color="k", ls=":", lw=1)
-axs[1].text(A["low_tide_max_ign69"] + 0.05, 0.66, tr("seuil marée basse", "low-tide threshold"), fontsize=9)
+axs[1].text(A["low_tide_max_ign69"] - 0.05, 0.45, tr("seuil marée basse\n(MNT SWOT)", "low-tide threshold\n(SWOT DEM)"),
+            fontsize=9, ha="right")
 axs[1].set_xlabel(tr("niveau d'eau à Eyrac (m NGF-IGN69)", "water level at Eyrac (m NGF-IGN69)"))
 axs[1].set_ylabel(tr("densité", "density"))
 axs[1].set_title(tr("b) Échantillonnage de la marée", "b) Tide sampling"))
-axs[1].legend(fontsize=9, loc="upper right")
-axs[1].set_ylim(0, 0.75)
+axs[1].legend(fontsize=9, loc="upper left", ncol=2)
+axs[1].set_ylim(0, 0.85)
 save(fig, "a1_site_tide")
 
 # F2 one low-tide and one high-tide pass
@@ -256,12 +262,15 @@ lxy = np.array(line.coords)
 
 # F8 map of one pass
 best = prof.groupby("granule")["n"].sum().sort_values().index[-1]
-dfp = pd.read_parquet(DATA / "raster" / "gironde" / f"{best}.parquet")
+dfp = pd.concat([pd.read_parquet(DATA / "raster" / "gironde" / f"{g_}.parquet") for g_ in best.split(";")
+                 if (DATA / "raster" / "gironde" / f"{g_}.parquet").exists()], ignore_index=True)
 trn = Transformer.from_crs(G["epsg_utm"], 2154, always_xy=True)
 X, Y = trn.transform(dfp["x"].to_numpy(), dfp["y"].to_numpy())
 raf = datum.GeoidGrid(DATA / "ref" / "datum" / "fr_ign_RAF20.tif")
 H = dfp["wse"] + dfp["geoid"] - raf(dfp["longitude"].to_numpy(), dfp["latitude"].to_numpy())
-ok = (dfp["wse_qual"] <= 1) & (dfp["water_frac"] >= 0.5)
+sx_, nx_ = estuary.along_channel(line, X, Y)
+ok = ((dfp["wse_qual"] <= 1) & (dfp["water_frac"] >= 0.5) & (nx_ <= G["max_distance_to_axis_m"])
+      & (sx_ <= G["reach_km"][1] * 1000)).to_numpy()
 fig, axs = plt.subplots(1, 2, figsize=(15, 7.5), gridspec_kw={"width_ratios": [1, 1.25]})
 sc = axs[0].scatter(X[ok] / 1e3, Y[ok] / 1e3, c=H[ok], s=1.2, cmap="viridis",
                     vmin=np.nanpercentile(H[ok], 2), vmax=np.nanpercentile(H[ok], 98))
@@ -269,7 +278,7 @@ axs[0].plot(lxy[:, 0] / 1e3, lxy[:, 1] / 1e3, "k-", lw=1)
 gxx, gyy = datum.to_lambert93(gauges["lon"].to_numpy(), gauges["lat"].to_numpy())
 axs[0].plot(gxx / 1e3, gyy / 1e3, "r^", ms=8, mec="k")
 for nm_, a_, b_ in zip(gauges["name"], gxx, gyy):
-    axs[0].text(a_ / 1e3 + 1, b_ / 1e3, nm_.replace("_VIGICRUES", "").replace("_", " ").title(), fontsize=8.5)
+    axs[0].text(a_ / 1e3 + 1.5, b_ / 1e3, SHORT.get(nm_, nm_), fontsize=9, weight="bold")
 axs[0].set_aspect("equal")
 axs[0].set_xlabel("x Lambert-93 (km)")
 axs[0].set_ylabel("y Lambert-93 (km)")
@@ -279,7 +288,7 @@ plt.colorbar(sc, ax=axs[0], shrink=0.7, label=tr("surface de l'eau (m NGF-IGN69)
 # hovmoller: profiles sorted by Richard level
 sl = slopes.dropna(subset=["level_richard"]).sort_values("level_richard")
 order = sl["granule"].tolist()
-sk = np.arange(1, np.ceil(line.length / 1e3) + 2, 2.0)
+sk = np.arange(1, G["reach_km"][1] + 1, 2.0)
 M = np.full((len(order), sk.size), np.nan)
 for i, gname in enumerate(order):
     p_ = prof[prof["granule"] == gname]
@@ -309,8 +318,7 @@ for k, r in enumerate(sel.itertuples()):
     v_ = val[val["granule"] == r.granule]
     ax.plot(v_["s_km"], v_["h_gauge"], "D", color=col, mec="k", ms=8)
 for s_g, nm_ in zip(gauges["s_km"], gauges["name"]):
-    ax.text(s_g, ax.get_ylim()[1] if False else 4.3, nm_.replace("_VIGICRUES", "").split("_")[0].title(), rotation=90,
-            fontsize=8, ha="center", va="top")
+    ax.text(s_g, 4.3, SHORT.get(nm_, nm_), rotation=90, fontsize=9, ha="center", va="top")
 ax.set_ylim(-3, 4.5)
 ax.set_xlabel(tr("distance depuis l'embouchure (km)", "distance from the mouth (km)"))
 ax.set_ylabel("m NGF-IGN69")
@@ -323,7 +331,7 @@ save(fig, "a2_profiles")
 fig, axs = plt.subplots(1, 3, figsize=(19, 5.6))
 for (sid, nm_), v_ in val.groupby(["station", "name"]):
     axs[0].plot(v_["h_gauge"], v_["h_swot"], "o", ms=5, alpha=0.8,
-                label=nm_.replace("_VIGICRUES", "").replace("_", " ").title())
+                label=SHORT.get(nm_, nm_))
 axs[0].plot([-3, 5], [-3, 5], "k--", lw=1)
 axs[0].set_xlim(-3, 5)
 axs[0].set_ylim(-3, 5)
@@ -337,7 +345,7 @@ axs[0].legend(fontsize=8, loc="lower right")
 pgs = pg[pg["station"] != "all"].sort_values("s_km")
 axs[1].errorbar(pgs["s_km"], pgs["median"], yerr=pgs["nmad"], fmt="o", color=C_SWOT, capsize=4)
 for r in pgs.itertuples():
-    axs[1].text(r.s_km, r.median + r.nmad + 0.02, f"{r.name.replace('_VIGICRUES', '').split('_')[0].title()}\n(n={r.n})",
+    axs[1].text(r.s_km, r.median + r.nmad + 0.02, f"{SHORT.get(r.name, r.name)}\n(n={r.n})",
                 ha="center", fontsize=8)
 axs[1].axhline(0, color="k", lw=0.8)
 axs[1].set_ylim(-0.3, 0.3)

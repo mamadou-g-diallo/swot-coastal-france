@@ -45,21 +45,27 @@ for sid in gauges["station"]:
 inv = pd.read_csv(TABLES / f"inventory_{name}_raster.csv")
 tr_utm = Transformer.from_crs(s["epsg_utm"], 2154, always_xy=True)
 prof_rows, val_rows, slope_rows = [], [], []
-prog = Progress(len(inv), f"axe 2 {name}")
-for i, r in enumerate(inv.itertuples(), 1):
-    p = DATA / "raster" / name / f"{r.granule}.parquet"
-    if not p.exists():
+# the consecutive Raster scenes (e.g. 117F + 118F) of one pass are merged into a single profile
+groups = list(inv.groupby(["cycle", "pass"]))
+prog = Progress(len(groups), f"axe 2 {name}")
+for i, ((cyc, pas), grp) in enumerate(groups, 1):
+    parts = [DATA / "raster" / name / f"{g_}.parquet" for g_ in grp["granule"]]
+    parts = [p for p in parts if p.exists()]
+    if not parts:
         continue
-    df = pd.read_parquet(p)
+    df = pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
+    df = df.drop_duplicates(subset=["x", "y"])
+    r = grp.iloc[0].rename({"pass": "_4"})
+    r["granule"] = ";".join(grp["granule"])  # all scenes merged in this acquisition
     m = ((df["wse_qual"] <= 1) & (df["water_frac"] >= 0.5) & (df["n_wse_pix"] >= 10)
          & (df["dark_frac"].fillna(0) < 0.5) & (df["cross_track"].abs().between(10_000, 60_000)))
     df = df[m]
     if len(df) < 50:
-        prog(i, f"{r.granule[-60:]} trop peu de pixels")
+        prog(i, f"cycle {cyc} passe {pas} : trop peu de pixels")
         continue
     X, Y = tr_utm.transform(df["x"].to_numpy(), df["y"].to_numpy())
     sx, nx = estuary.along_channel(line, X, Y)
-    keep = (nx <= s["max_distance_to_axis_m"]) & (sx > 0) & (sx < line.length)
+    keep = (nx <= s["max_distance_to_axis_m"]) & (sx > s["reach_km"][0] * 1000) & (sx < s["reach_km"][1] * 1000)
     df = df[keep].copy()
     if len(df) < 50:
         continue
@@ -72,7 +78,7 @@ for i, r in enumerate(inv.itertuples(), 1):
     nmad = df.groupby(b)["H"].transform(lambda v: 1.4826 * np.median(np.abs(v - np.median(v))))
     df = df[(df["H"] - med).abs() <= np.maximum(0.5, 3 * nmad)]
     t = df["time"].iloc[len(df) // 2]
-    pr = estuary.profile(df["s"], df["H"], bin_km=2.0, min_count=5, s_max=L_km)
+    pr = estuary.profile(df["s"], df["H"], bin_km=2.0, min_count=5, s_max=s["reach_km"][1])
     if len(pr) < 3:
         continue
     pr["granule"] = r.granule
@@ -104,12 +110,12 @@ for i, r in enumerate(inv.itertuples(), 1):
                          "s_km": s_g, "h_gauge": lv, "h_swot": float(near["H"].median()),
                          "h_swot_nmad": float(1.4826 * np.median(np.abs(near["H"] - near["H"].median()))),
                          "n_pix": len(near), "cross_track_km": float(near["cross_track"].abs().median() / 1000)})
-    sl = estuary.slope(pr)
-    # like-for-like slope comparison on the bins bracketed by gauges
+    sl = estuary.slope(pr, robust=True)
+    # like-for-like slope comparison on the bins bracketed by gauges (span >= 30 km, >= 10 bins)
     both = pr.dropna(subset=["h_gauges_interp"])
-    if len(both) >= 5 and both["s_km"].max() - both["s_km"].min() >= 15:
-        sl_b = estuary.slope(both)
-        gsl = stats.linear_fit(both["s_km"], both["h_gauges_interp"])["slope"] * 100
+    if len(both) >= 10 and both["s_km"].max() - both["s_km"].min() >= 30:
+        sl_b = estuary.slope(both, robust=True)
+        gsl = estuary.slope(both, robust=True, column="h_gauges_interp")["slope_cm_per_km"]
     else:
         sl_b = {"slope_cm_per_km": np.nan}
         gsl = np.nan
@@ -118,13 +124,14 @@ for i, r in enumerate(inv.itertuples(), 1):
                        "swot_slope_gauge_span_cm_per_km": sl_b["slope_cm_per_km"], "gauge_slope_cm_per_km": gsl,
                        "rising_richard": ph.get("rising"), "fraction_richard": ph.get("fraction"),
                        "level_richard": tide.level_at(series[150], [t])[0] if 150 in series else np.nan})
-    prog(i, f"{str(t)[:16]} {len(df)} pixels, pente {sl['slope_cm_per_km']:+.1f} cm/km")
+    prog(i, f"{str(t)[:16]} passe {pas} {len(df)} pixels, pente {sl['slope_cm_per_km']:+.1f} cm/km")
 
 prof = pd.concat(prof_rows, ignore_index=True)
 prof.to_parquet(work / "axis2_profiles.parquet", index=False)
 prof.to_csv(TABLES / "axis2_profiles.csv", index=False)
 val = pd.DataFrame(val_rows)
 val["diff"] = val["h_swot"] - val["h_gauge"]
+val["gross"] = val["diff"].abs() > 1.0  # gross errors (SWOT or gauge), reported separately
 val.to_csv(TABLES / "axis2_gauge_matchups.csv", index=False)
 slopes = pd.DataFrame(slope_rows)
 slopes.to_csv(TABLES / "axis2_slopes.csv", index=False)
@@ -136,16 +143,22 @@ for (sid, gname), v in val.groupby(["station", "name"]):
     per_gauge.append({"station": sid, "name": gname, "s_km": v["s_km"].iloc[0], **st})
 st_all = stats.error_stats(val["h_swot"], val["h_gauge"])
 per_gauge.append({"station": "all", "name": "ALL", "s_km": np.nan, **st_all})
+vc = val[~val["gross"]]
+st_clean = stats.error_stats(vc["h_swot"], vc["h_gauge"])
+per_gauge.append({"station": "all_without_gross", "name": "ALL (|d| <= 1 m)", "s_km": np.nan, **st_clean})
 pg = pd.DataFrame(per_gauge)
 pg.to_csv(TABLES / "axis2_validation_per_gauge.csv", index=False)
 # profile vs gauge-interpolated line (bins between the outermost gauges)
 pv = prof.dropna(subset=["h_gauges_interp"])
 st_prof = stats.error_stats(pv["h_median"], pv["h_gauges_interp"])
 summary = {"n_acquisitions_with_profile": int(prof["granule"].nunique()), "n_matchups": int(len(val)),
-           "validation_all_gauges": st_all, "profile_vs_gauge_interpolation": st_prof,
+           "validation_all_gauges": st_all, "validation_without_gross": st_clean,
+           "n_gross_errors": int(val["gross"].sum()), "profile_vs_gauge_interpolation": st_prof,
            "slope_cm_per_km_median_abs": float(slopes["slope_cm_per_km"].abs().median()),
            "slope_corr_swot_vs_gauges": float(
                slopes[["swot_slope_gauge_span_cm_per_km", "gauge_slope_cm_per_km"]].corr().iloc[0, 1]),
+           "slope_spearman_swot_vs_gauges": float(
+               slopes[["swot_slope_gauge_span_cm_per_km", "gauge_slope_cm_per_km"]].corr("spearman").iloc[0, 1]),
            "slope_error_stats": stats.error_stats(slopes["swot_slope_gauge_span_cm_per_km"],
                                                   slopes["gauge_slope_cm_per_km"])}
 fit = stats.linear_fit(slopes["gauge_slope_cm_per_km"], slopes["swot_slope_gauge_span_cm_per_km"])

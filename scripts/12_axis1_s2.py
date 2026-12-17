@@ -131,6 +131,15 @@ for label, arr in (("s2_waterline_gauge", Z_wl_clean), ("s2_frequency_swot_calib
     res[label] = st
     eb = stats.binned_stats(ref10[m], arr[m] - ref10[m], np.arange(-1.0, 3.01, 0.5))
     pd.DataFrame(eb).to_csv(TABLES / f"axis1_{label}_error_vs_elevation.csv", index=False)
+# restricted to the elevation range actually sampled by the S2 tide levels (a waterline method cannot
+# resolve elevations above the highest level observed), for a fair comparison of the methods
+obs = dom10 & (ref10 >= L.min()) & (ref10 <= L.max())
+for label, arr in (("s2_waterline_gauge_observable_range", Z_wl_clean),
+                   ("s2_frequency_swot_calibrated_observable_range", Z_cal)):
+    m = obs & np.isfinite(arr)
+    st = stats.error_stats(arr[m], ref10[m])
+    st["coverage_of_domain"] = float(m.sum() / obs.sum())
+    res[label] = st
 # SWOT direct at 10 m-equivalent domain for a like-for-like comparison at 50 m
 ref50 = sw["ref50"]
 dom50 = sw["dom50"]

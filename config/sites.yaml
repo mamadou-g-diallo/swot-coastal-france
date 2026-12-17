@@ -59,4 +59,7 @@ gironde:
     - [-0.537, 44.905]
     - [-0.552, 44.862]
   max_distance_to_axis_m: 6000
+  # analysed reach (km from the mouth): up to Le Marquis / Bec d'Ambes. Upstream, the tidal Garonne
+  # is 300-500 m wide, too narrow for the 100-m Raster (bank-mixed pixels): excluded
+  reach_km: [0, 80]
   tide_gauges: [308, 150, 191, 779, 6117, 669, 6119, 196]   # Royan .. Bordeaux

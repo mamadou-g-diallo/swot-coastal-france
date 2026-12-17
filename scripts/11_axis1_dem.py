@@ -123,21 +123,36 @@ for k, r in enumerate(keep):
 pp = pd.DataFrame(rows)
 pp.to_csv(TABLES / "axis1_swot_per_pass.csv", index=False)
 
-# --- error vs cross-track (all emerged cells, all passes)
-allm = E & dom50[None]
-d = (H - ref50[None])[allm]
-ct = CT[allm] / 1000
+# --- error vs cross-track (emerged cells of the low-tide passes used in the DEM)
+allm = E[low] & dom50[None]
+d = (H[low] - ref50[None])[allm]
+ct = CT[low][allm] / 1000
 ctb = stats.binned_stats(ct, d, np.arange(0, 66, 5))
 pd.DataFrame(ctb).to_csv(TABLES / "axis1_swot_error_vs_crosstrack.csv", index=False)
 # --- error vs height above the water level
-above = (H - LV[:, None, None])[allm]
+above = (H[low] - LV[low][:, None, None])[allm]
 ab = stats.binned_stats(above, d, np.array([0.2, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0]))
 pd.DataFrame(ab).to_csv(TABLES / "axis1_swot_error_vs_above_water.csv", index=False)
+
+# --- error vs sub-cell relief (std of the 10-m LiDAR values inside each 50-m cell)
+relief = block_reduce(ref10_dom, f, np.nanstd, min_valid=0.5)[: g.ny, : g.nx]
+m = dom50 & np.isfinite(dem1)
+rb = []
+for a_, b_ in ((0, 0.1), (0.1, 0.25), (0.25, 0.5), (0.5, 1.0), (1.0, 99)):
+    k = m & (relief >= a_) & (relief < b_)
+    st = stats.error_stats(dem1[k], ref50[k])
+    rb.append({"relief_lo": a_, "relief_hi": b_, "n": st["n"], "median": st["median"], "nmad": st["nmad"],
+               "rmse": st["rmse"], "frac_abs_gt_1m": float(np.mean(np.abs(dem1[k] - ref50[k]) > 1)) if st["n"] else np.nan})
+pd.DataFrame(rb).to_csv(TABLES / "axis1_swot_error_vs_relief.csv", index=False)
+print(pd.DataFrame(rb).round(3).to_string(index=False), flush=True)
+d_all = (dem1 - ref50)[m]
+outl = {"frac_abs_gt_0p5": float(np.mean(np.abs(d_all) > 0.5)), "frac_abs_gt_1": float(np.mean(np.abs(d_all) > 1)),
+        "frac_abs_gt_2": float(np.mean(np.abs(d_all) > 2))}
 
 # --- emerged cells that are actually below the tide (classification check): fraction of all cells
 summary = {"site": name, "n_passes": len(keep), "n_passes_used": int(low.sum()), "tide_max": T_LOW,
            "n_passes_low_tide_below_0m": int((LV < 0).sum()),
-           "domain_cells_50m": int(dom50.sum()), "validation": res}
+           "domain_cells_50m": int(dom50.sum()), "validation": res, "outliers": outl}
 (TABLES / f"axis1_swot_summary_{name}.json").write_text(json.dumps(summary, indent=1))
 pd.DataFrame(res).T.to_csv(TABLES / "axis1_swot_validation.csv")
 print(json.dumps(summary, indent=1), flush=True)
