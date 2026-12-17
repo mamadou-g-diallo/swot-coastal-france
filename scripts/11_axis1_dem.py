@@ -135,7 +135,8 @@ ab = stats.binned_stats(above, d, np.array([0.2, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0, 3
 pd.DataFrame(ab).to_csv(TABLES / "axis1_swot_error_vs_above_water.csv", index=False)
 
 # --- emerged cells that are actually below the tide (classification check): fraction of all cells
-summary = {"site": name, "n_passes": len(keep), "n_passes_used": int(low.sum()), "tide_max": T_LOW, "n_passes_low_tide_below_0m": int((LV < 0).sum()),
+summary = {"site": name, "n_passes": len(keep), "n_passes_used": int(low.sum()), "tide_max": T_LOW,
+           "n_passes_low_tide_below_0m": int((LV < 0).sum()),
            "domain_cells_50m": int(dom50.sum()), "validation": res}
 (TABLES / f"axis1_swot_summary_{name}.json").write_text(json.dumps(summary, indent=1))
 pd.DataFrame(res).T.to_csv(TABLES / "axis1_swot_validation.csv")
