@@ -100,7 +100,7 @@ server side with \textbf{OPeNDAP (Hyrax)}. A 1-in-200 latitude sample first loca
 covering the site; then only the 13 useful variables are requested over that range. Each acquisition
 gives 20--75\,MB instead of 0.9\,GB.
 
-\paragraph{Quality.} The \texttt{geolocation\_qual} flags are decoded from their names. The
+\paragraph{Quality.} The \texttt{geolocation\_qual} flags are decoded from their names~\cite{pddpixc,pddraster}. The
 \textit{bad}, \textit{degraded}, \textit{missing} and \texttt{large\_karin\_gap} bits are rejected. Dark
 water (class 5) is excluded. The other classes are kept on the flats, because emerged mudflats are often
 classified as ``water''. Cross-track window: 3--64\,km for the PIXC, 10--60\,km for the Raster. For the
@@ -108,10 +108,10 @@ Raster, we keep \texttt{wse\_qual} $\le$ 1, a water fraction of at least 0.5, at
 and a dark-water fraction below 0.5. The ice flags do not apply on these sites.
 
 \paragraph{Corrections.} In the PIXC, \texttt{height} already includes the troposphere, ionosphere and
-crossover-calibration corrections. The solid-earth, load (FES) and pole tides are provided but not
+crossover-calibration corrections. The solid-earth, load (FES~\cite{lyard2021}) and pole tides are provided but not
 applied. We remove them to obtain crust-fixed heights, comparable with tide gauges and LiDAR. NGF-IGN69
-altitudes come from the RAF20 grid: $H = h - N_\text{RAF20}$ for the PIXC and
-$H = \texttt{wse} + N_\text{EGM2008} - N_\text{RAF20}$ for the Raster. EGM2008 minus RAF20 is about
+altitudes come from the RAF20 grid~\cite{raf20}: $H = h - N_\text{RAF20}$ for the PIXC and
+$H = \texttt{wse} + N_\text{EGM2008} - N_\text{RAF20}$ for the Raster. EGM2008~\cite{pavlis2012} minus RAF20 is about
 0.64\,m at Arcachon.
 
 \paragraph{Tide level.} The 1-min REFMAR series are converted from chart datum to IGN69 with the
@@ -134,11 +134,11 @@ tide phase is computed.
   are kept (\vNpassLow{} of \vNpassArc): at low tide, the emerged area contains those of all higher
   tides. The DEM is the median of the emerged heights.
 \item \textit{Sentinel-2 waterline with tide gauge}, after the method of Mason \textit{et
-  al.}~\cite{mason1995}. NDWI water masks~\cite{mcfeeters1996}, with a per-scene Otsu threshold and the
+  al.}~\cite{mason1995}. NDWI water masks~\cite{mcfeeters1996}, with a per-scene Otsu threshold~\cite{otsu1979} and the
   SCL cloud mask. For each 10-m pixel, we keep the Eyrac level that minimises the number of misclassified
   observations. Pixels with more than 15\,\% misclassified observations are rejected.
 \item \textit{Sentinel-2 inundation frequency calibrated by SWOT}, in the spirit of~\cite{sun2025}. A
-  decreasing isotonic regression, learnt on the 50-m cells where the SWOT DEM exists, turns inundation
+  decreasing isotonic regression~\cite{barlow1972}, learnt on the 50-m cells where the SWOT DEM exists, turns inundation
   frequency into elevation. It is then applied at 10\,m. No tide gauge is involved.
 \end{enumerate}
 
@@ -155,7 +155,7 @@ d'Ambès. Pixels within 6\,km of the axis are kept. Consecutive Raster scenes of
 The profile is computed over 2-km bins (median and NMAD), rejecting values more than
 $\max(0.5\,\text{m},\,3\,\text{NMAD})$ from the bin median. Validation compares the SWOT median within
 3\,km of each gauge with the level measured at the same time. The slope is computed with the Theil--Sen
-estimator over the reach bracketed by gauges (at least 30\,km), and compared with the slope of the levels
+estimator~\cite{theil1950,sen1968} over the reach bracketed by gauges (at least 30\,km), and compared with the slope of the levels
 interpolated between gauges over the same reach.
 
 \paragraph{Resumable execution.} Long steps run as memory-capped \texttt{systemd --user} services. They
@@ -340,19 +340,43 @@ morphology; correct the in-lagoon tide with SWOT itself; extend the study to the
 (figures, diagram, values). Earthdata credentials are read from \texttt{\textasciitilde/.netrc}; data are
 stored in \texttt{\$SWOT\_COASTAL\_DATA}.
 
-\begin{thebibliography}{9}\small
-\bibitem{fu2024} L.-L. Fu \textit{et al.} (2024). The Surface Water and Ocean Topography Mission: a
-breakthrough in radar remote sensing of the ocean and land surface water. \textit{Geophysical Research
-Letters} 51, e2023GL107652.
-\bibitem{salameh2024} E. Salameh \textit{et al.} (2024). Evaluating SWOT's interferometric capabilities for
-mapping intertidal topography. \textit{Remote Sensing of Environment}.
-\bibitem{sun2025} Sun \textit{et al.} (2025). Deriving intertidal topography from SWOT data and Sentinel-2
-data. \textit{Geophysical Research Letters}.
-\bibitem{mason1995} D.C. Mason \textit{et al.} (1995). Construction of an inter-tidal digital elevation
-model by the ``water-line'' method. \textit{Geophysical Research Letters} 22(23), 3187--3190.
+\begin{thebibliography}{99}\small
+\bibitem{fu2024} L.-L. Fu, T. Pavelsky, J.-F. Cretaux, R. Morrow, J.T. Farrar, P. Vaze \textit{et al.} (2024).
+The Surface Water and Ocean Topography Mission: a breakthrough in radar remote sensing of the ocean and land
+surface water. \textit{Geophysical Research Letters} 51(4), e2023GL107652. doi:10.1029/2023GL107652
+\bibitem{salameh2024} E. Salameh, D. Desroches, J. Deloffre, R. Fjørtoft, E.T. Mendoza, I. Turki \textit{et al.}
+(2024). Evaluating SWOT's interferometric capabilities for mapping intertidal topography. \textit{Remote
+Sensing of Environment} 314, 114401. doi:10.1016/j.rse.2024.114401
+\bibitem{sun2025} M. Sun, W. Feng, X. Wang, N. Xu, F. Peng, X. Chen \textit{et al.} (2025). Deriving intertidal
+topography from SWOT data and Sentinel-2 data. \textit{Geophysical Research Letters} 52(21), e2025GL117329.
+doi:10.1029/2025GL117329
+\bibitem{mason1995} D.C. Mason, I.J. Davenport, G.J. Robinson, R.A. Flather, B.S. McCartney (1995).
+Construction of an inter-tidal digital elevation model by the ``water-line'' method. \textit{Geophysical
+Research Letters} 22(23), 3187--3190. doi:10.1029/95GL03168
 \bibitem{mcfeeters1996} S.K. McFeeters (1996). The use of the Normalized Difference Water Index (NDWI) in
-the delineation of open water features. \textit{International Journal of Remote Sensing} 17(7), 1425--1432.
+the delineation of open water features. \textit{International Journal of Remote Sensing} 17(7),
+1425--1432. doi:10.1080/01431169608948714
+\bibitem{otsu1979} N. Otsu (1979). A threshold selection method from gray-level histograms. \textit{IEEE
+Transactions on Systems, Man, and Cybernetics} 9(1), 62--66. doi:10.1109/TSMC.1979.4310076
 \bibitem{hohle2009} J. Höhle, M. Höhle (2009). Accuracy assessment of digital elevation models by means of
 robust statistical methods. \textit{ISPRS Journal of Photogrammetry and Remote Sensing} 64(4), 398--406.
+doi:10.1016/j.isprsjprs.2009.02.003
+\bibitem{theil1950} H. Theil (1950). A rank-invariant method of linear and polynomial regression analysis,
+I, II, III. \textit{Proc. Koninklijke Nederlandse Akademie van Wetenschappen} 53, 386--392, 521--525,
+1397--1412.
+\bibitem{sen1968} P.K. Sen (1968). Estimates of the regression coefficient based on Kendall's tau.
+\textit{Journal of the American Statistical Association} 63(324), 1379--1389. doi:10.1080/01621459.1968.10480934
+\bibitem{barlow1972} R.E. Barlow, D.J. Bartholomew, J.M. Bremner, H.D. Brunk (1972). \textit{Statistical
+Inference under Order Restrictions}. Wiley.
+\bibitem{pavlis2012} N.K. Pavlis, S.A. Holmes, S.C. Kenyon, J.K. Factor (2012). The development and
+evaluation of the Earth Gravitational Model 2008 (EGM2008). \textit{Journal of Geophysical Research: Solid
+Earth} 117, B04406. doi:10.1029/2011JB008916
+\bibitem{lyard2021} F.H. Lyard, D.J. Allain, M. Cancet, L. Carrère, N. Picot (2021). FES2014 global ocean
+tide atlas: design and performance. \textit{Ocean Science} 17(3), 615--649. doi:10.5194/os-17-615-2021
+\bibitem{raf20} IGN. RAF20 height-conversion grid (RGF93 $\rightarrow$ NGF-IGN69). IGN Géoplateforme.
+\bibitem{pddpixc} JPL / CNES. \textit{SWOT Product Description: Level 2 KaRIn High Rate Water Mask Pixel Cloud
+Product (L2\_HR\_PIXC)}, JPL D-56411. PO.DAAC.
+\bibitem{pddraster} JPL / CNES. \textit{SWOT Product Description: Level 2 KaRIn High Rate Raster Product
+(L2\_HR\_Raster)}. PO.DAAC.
 \end{thebibliography}
 \end{document}

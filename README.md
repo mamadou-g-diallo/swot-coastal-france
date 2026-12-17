@@ -11,7 +11,8 @@ two applications:
    against six REFMAR tide gauges.
 
 📄 Reports: [French](report/rapport_fr.pdf) · [English](report/report_en.pdf) — 🖼️ [A0 poster (FR)](poster/poster_swot_fr.pdf) —
-🧭 Architecture: [EN](docs/architecture_en.md) · [FR](docs/architecture_fr.md)
+🧭 Architecture: [EN](docs/architecture_en.md) · [FR](docs/architecture_fr.md) —
+📐 Methods, equations and references: [EN](docs/methods_en.md) · [FR](docs/methods_fr.md)
 
 ![Architecture](results/figures/architecture_en.png)
 

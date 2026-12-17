@@ -101,7 +101,7 @@ HTTP 502. Les données ont donc été extraites côté serveur par \textbf{OPeND
 une latitude sur 200 pour repérer la plage d'indices qui couvre le site, puis on demande seulement les
 13 variables utiles sur cette plage. On obtient 20 à 75\,Mo par acquisition au lieu de 0,9\,Go.
 
-\paragraph{Qualité.} Les drapeaux \texttt{geolocation\_qual} sont décodés d'après leurs noms. Les bits
+\paragraph{Qualité.} Les drapeaux \texttt{geolocation\_qual} sont décodés d'après leurs noms~\cite{pddpixc,pddraster}. Les bits
 \textit{bad}, \textit{degraded}, \textit{missing} et \texttt{large\_karin\_gap} sont rejetés. L'eau
 sombre (classe 5) est exclue. Les autres classes sont gardées sur l'estran, car les vasières émergées
 sont souvent classées « eau ». Distance à la trace au sol retenue : 3--64\,km pour le PIXC, 10--60\,km
@@ -110,11 +110,11 @@ au moins 10 échantillons PIXC et une fraction d'eau sombre inférieure à 0,5. 
 sans objet sur ces sites.
 
 \paragraph{Corrections.} Dans le PIXC, \texttt{height} intègre déjà les corrections de troposphère,
-d'ionosphère et d'étalonnage aux croisements. Les marées solide, de charge (FES) et polaire sont
+d'ionosphère et d'étalonnage aux croisements. Les marées solide, de charge (FES~\cite{lyard2021}) et polaire sont
 fournies mais pas appliquées. On les retire pour obtenir des hauteurs liées à la croûte, comparables
-aux marégraphes et au LiDAR. Les altitudes NGF-IGN69 sont obtenues avec la grille RAF20 :
+aux marégraphes et au LiDAR. Les altitudes NGF-IGN69 sont obtenues avec la grille RAF20~\cite{raf20} :
 $H = h - N_\text{RAF20}$ pour le PIXC et $H = \texttt{wse} + N_\text{EGM2008} - N_\text{RAF20}$ pour le
-Raster. L'écart entre EGM2008 et RAF20 vaut environ 0,64\,m à Arcachon.
+Raster. L'écart entre EGM2008~\cite{pavlis2012} et RAF20 vaut environ 0,64\,m à Arcachon.
 
 \paragraph{Niveau de marée.} Les séries REFMAR à la minute passent du zéro hydrographique à l'IGN69 grâce
 au rattachement publié. Elles sont nettoyées en plusieurs passes :
@@ -136,12 +136,12 @@ Le niveau au temps d'illumination est ensuite interpolé, sans traverser de lacu
   est sous 0\,m IGN69 (\vNpassLow{} sur \vNpassArc) : à marée basse, la surface émergée contient celles
   des marées plus hautes. Le MNT est la médiane des hauteurs émergées.
 \item \textit{Ligne d'eau Sentinel-2 et marégraphe}, d'après la méthode de Mason \textit{et
-  al.}~\cite{mason1995}. Masques d'eau NDWI~\cite{mcfeeters1996}, avec un seuil d'Otsu par scène et le
+  al.}~\cite{mason1995}. Masques d'eau NDWI~\cite{mcfeeters1996}, avec un seuil d'Otsu~\cite{otsu1979} par scène et le
   masque nuages SCL. Pour chaque pixel de 10\,m, on retient le niveau d'Eyrac qui minimise le nombre
   d'observations mal classées. On rejette les pixels dont plus de 15\,\% des observations sont mal
   classées.
 \item \textit{Fréquence d'immersion Sentinel-2 calibrée par SWOT}, dans l'esprit
-  de~\cite{sun2025}. Une régression isotone décroissante, apprise sur les cellules de 50\,m où le MNT
+  de~\cite{sun2025}. Une régression isotone décroissante~\cite{barlow1972}, apprise sur les cellules de 50\,m où le MNT
   SWOT existe, transforme la fréquence d'immersion en altitude. Elle est ensuite appliquée à 10\,m.
   Aucun marégraphe n'intervient.
 \end{enumerate}
@@ -159,7 +159,7 @@ au Bec d'Ambès. On garde les pixels à moins de 6\,km de l'axe. Les scènes Ras
 passage sont fusionnées. Le profil est calculé par tronçons de 2\,km : médiane et NMAD, avec rejet des
 valeurs à plus de $\max(0{,}5\,\text{m};\,3\,\text{NMAD})$ de la médiane. La validation compare la
 médiane SWOT à moins de 3\,km de chaque marégraphe au niveau mesuré au même instant. La pente est
-calculée par l'estimateur de Theil--Sen sur le tronçon encadré par des marégraphes (au moins 30\,km),
+calculée par l'estimateur de Theil--Sen~\cite{theil1950,sen1968} sur le tronçon encadré par des marégraphes (au moins 30\,km),
 et comparée à la pente des niveaux interpolés entre marégraphes sur le même tronçon.
 
 \paragraph{Exécution reprenable.} Les étapes longues tournent en services \texttt{systemd --user}
@@ -351,19 +351,43 @@ baie du Mont-Saint-Michel (marnage de 14\,m) et à la Loire ; et comparer aux le
 \texttt{30}--\texttt{32} (figures, schéma, valeurs). Les identifiants Earthdata sont lus dans
 \texttt{\textasciitilde/.netrc} ; les données sont rangées dans \texttt{\$SWOT\_COASTAL\_DATA}.
 
-\begin{thebibliography}{9}\small
-\bibitem{fu2024} L.-L. Fu \textit{et al.} (2024). The Surface Water and Ocean Topography Mission: a
-breakthrough in radar remote sensing of the ocean and land surface water. \textit{Geophysical Research
-Letters} 51, e2023GL107652.
-\bibitem{salameh2024} E. Salameh \textit{et al.} (2024). Evaluating SWOT's interferometric capabilities for
-mapping intertidal topography. \textit{Remote Sensing of Environment}.
-\bibitem{sun2025} Sun \textit{et al.} (2025). Deriving intertidal topography from SWOT data and Sentinel-2
-data. \textit{Geophysical Research Letters}.
-\bibitem{mason1995} D.C. Mason \textit{et al.} (1995). Construction of an inter-tidal digital elevation
-model by the ``water-line'' method. \textit{Geophysical Research Letters} 22(23), 3187--3190.
+\begin{thebibliography}{99}\small
+\bibitem{fu2024} L.-L. Fu, T. Pavelsky, J.-F. Cretaux, R. Morrow, J.T. Farrar, P. Vaze \textit{et al.} (2024).
+The Surface Water and Ocean Topography Mission: a breakthrough in radar remote sensing of the ocean and land
+surface water. \textit{Geophysical Research Letters} 51(4), e2023GL107652. doi:10.1029/2023GL107652
+\bibitem{salameh2024} E. Salameh, D. Desroches, J. Deloffre, R. Fjørtoft, E.T. Mendoza, I. Turki \textit{et al.}
+(2024). Evaluating SWOT's interferometric capabilities for mapping intertidal topography. \textit{Remote
+Sensing of Environment} 314, 114401. doi:10.1016/j.rse.2024.114401
+\bibitem{sun2025} M. Sun, W. Feng, X. Wang, N. Xu, F. Peng, X. Chen \textit{et al.} (2025). Deriving intertidal
+topography from SWOT data and Sentinel-2 data. \textit{Geophysical Research Letters} 52(21), e2025GL117329.
+doi:10.1029/2025GL117329
+\bibitem{mason1995} D.C. Mason, I.J. Davenport, G.J. Robinson, R.A. Flather, B.S. McCartney (1995).
+Construction of an inter-tidal digital elevation model by the ``water-line'' method. \textit{Geophysical
+Research Letters} 22(23), 3187--3190. doi:10.1029/95GL03168
 \bibitem{mcfeeters1996} S.K. McFeeters (1996). The use of the Normalized Difference Water Index (NDWI) in
-the delineation of open water features. \textit{International Journal of Remote Sensing} 17(7), 1425--1432.
+the delineation of open water features. \textit{International Journal of Remote Sensing} 17(7),
+1425--1432. doi:10.1080/01431169608948714
+\bibitem{otsu1979} N. Otsu (1979). A threshold selection method from gray-level histograms. \textit{IEEE
+Transactions on Systems, Man, and Cybernetics} 9(1), 62--66. doi:10.1109/TSMC.1979.4310076
 \bibitem{hohle2009} J. Höhle, M. Höhle (2009). Accuracy assessment of digital elevation models by means of
 robust statistical methods. \textit{ISPRS Journal of Photogrammetry and Remote Sensing} 64(4), 398--406.
+doi:10.1016/j.isprsjprs.2009.02.003
+\bibitem{theil1950} H. Theil (1950). A rank-invariant method of linear and polynomial regression analysis,
+I, II, III. \textit{Proc. Koninklijke Nederlandse Akademie van Wetenschappen} 53, 386--392, 521--525,
+1397--1412.
+\bibitem{sen1968} P.K. Sen (1968). Estimates of the regression coefficient based on Kendall's tau.
+\textit{Journal of the American Statistical Association} 63(324), 1379--1389. doi:10.1080/01621459.1968.10480934
+\bibitem{barlow1972} R.E. Barlow, D.J. Bartholomew, J.M. Bremner, H.D. Brunk (1972). \textit{Statistical
+Inference under Order Restrictions}. Wiley.
+\bibitem{pavlis2012} N.K. Pavlis, S.A. Holmes, S.C. Kenyon, J.K. Factor (2012). The development and
+evaluation of the Earth Gravitational Model 2008 (EGM2008). \textit{Journal of Geophysical Research: Solid
+Earth} 117, B04406. doi:10.1029/2011JB008916
+\bibitem{lyard2021} F.H. Lyard, D.J. Allain, M. Cancet, L. Carrère, N. Picot (2021). FES2014 global ocean
+tide atlas: design and performance. \textit{Ocean Science} 17(3), 615--649. doi:10.5194/os-17-615-2021
+\bibitem{raf20} IGN. Grille de conversion altimétrique RAF20 (RGF93 $\rightarrow$ NGF-IGN69). Géoplateforme de l'IGN.
+\bibitem{pddpixc} JPL / CNES. \textit{SWOT Product Description: Level 2 KaRIn High Rate Water Mask Pixel Cloud
+Product (L2\_HR\_PIXC)}, JPL D-56411. PO.DAAC.
+\bibitem{pddraster} JPL / CNES. \textit{SWOT Product Description: Level 2 KaRIn High Rate Raster Product
+(L2\_HR\_Raster)}. PO.DAAC.
 \end{thebibliography}
 \end{document}
