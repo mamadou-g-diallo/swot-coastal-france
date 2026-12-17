@@ -1,0 +1,36 @@
+{
+ "n": 767,
+ "sigma_pred_median": 0.0034139332194241204,
+ "wse_uncert_median": 0.08623576164245605,
+ "pixel_scatter_median": 0.08725983161330861,
+ "pixel_scatter_over_wse_uncert": 0.9691025795247507,
+ "obs_nmad": 0.05530515762944796,
+ "obs_rmse": 0.05877453193363694,
+ "z_raw": {
+  "n": 767,
+  "nmad_z": 13.71059037431311,
+  "std_z": 15.483779292281652,
+  "within_1sigma": 0.07301173402868318,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.1408083441981747,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.20730117340286833,
+  "gauss_3sigma": 0.9973
+ },
+ "fit_nmad": {
+  "scale": 1.8720438094857572,
+  "floor": 0.05351184947782139,
+  "n_classes": 6
+ },
+ "z_calibrated": {
+  "n": 767,
+  "nmad_z": 1.0057997042552274,
+  "std_z": 1.0063424094468967,
+  "within_1sigma": 0.7014341590612777,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.954367666232073,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.9921773142112125,
+  "gauss_3sigma": 0.9973
+ }
+}

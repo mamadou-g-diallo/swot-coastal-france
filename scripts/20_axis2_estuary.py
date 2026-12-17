@@ -22,7 +22,7 @@ import pandas as pd
 from common import DATA, TABLES, site
 from pyproj import Transformer
 
-from swot_coastal import datum, estuary, stats, tide
+from swot_coastal import datum, estuary, stats, tide, uncertainty
 from swot_coastal.progress import Progress
 
 name = sys.argv[1] if len(sys.argv) > 1 else "gironde"
@@ -109,7 +109,11 @@ for i, ((cyc, pas), grp) in enumerate(groups, 1):
         val_rows.append({"granule": r.granule, "pass": r._4, "time": t, "station": g.station, "name": g.name,
                          "s_km": s_g, "h_gauge": lv, "h_swot": float(near["H"].median()),
                          "h_swot_nmad": float(1.4826 * np.median(np.abs(near["H"] - near["H"].median()))),
-                         "n_pix": len(near), "cross_track_km": float(near["cross_track"].abs().median() / 1000)})
+                         "n_pix": len(near), "cross_track_km": float(near["cross_track"].abs().median() / 1000),
+                         # predicted uncertainties: per pixel (wse_uncert) and of the median of the pixels
+                         "wse_uncert_median": float(near["wse_uncert"].median()),
+                         "sigma_pred": float(uncertainty.sigma_of_median((near["wse_uncert"] ** 2).mean(),
+                                                                         len(near)))})
     sl = estuary.slope(pr, robust=True)
     # like-for-like slope comparison on the bins bracketed by gauges (span >= 30 km, >= 10 bins)
     both = pr.dropna(subset=["h_gauges_interp"])

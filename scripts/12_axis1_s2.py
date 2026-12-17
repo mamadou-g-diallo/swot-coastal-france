@@ -57,13 +57,22 @@ dom_in_proc = dom10.ravel()[idx]
 
 ser = pd.read_parquet(DATA / "tide" / f"{s['tide_gauge']}.parquet")
 inv = pd.read_csv(TABLES / f"inventory_{name}_s2.csv")
-files = [(r.id, DATA / "s2" / name / f"{r.id}.npz") for r in inv.itertuples()]
-files = [(i, p) for i, p in files if p.exists()]
+# one acquisition = one satellite and day; the tiles (MGRS) of the same acquisition are merged
+inv["acq"] = inv["id"].str.split("_").str[0] + "_" + inv["id"].str.split("_").str[2].str[:8]
+files = []
+for acq, grp in inv.groupby("acq", sort=True):
+    ps = [DATA / "s2" / name / f"{i}.npz" for i in grp["id"]]
+    ps = [p for p in ps if p.exists()]
+    if ps:
+        files.append((";".join(grp["id"]), ps))
 wet, levels, meta = [], [], []
 prog = Progress(len(files), "masques S2")
-for k, (iid, p) in enumerate(files, 1):
-    z = np.load(p)
-    m = z["mask"].astype(np.float32).ravel()[idx]
+for k, (iid, ps) in enumerate(files, 1):
+    zs = [np.load(p) for p in ps]
+    z = zs[0]
+    m = zs[0]["mask"].astype(np.float32).ravel()[idx]
+    for z_ in zs[1:]:
+        m = np.fmax(m, z_["mask"].astype(np.float32).ravel()[idx])  # NaN-aware union of the tiles
     valid_dom = np.isfinite(m[dom_in_proc]).mean()
     t = pd.Timestamp(str(z["datetime"])).tz_localize(None)
     lvl = float(tide.level_at(ser, [t])[0])

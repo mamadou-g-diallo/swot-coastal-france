@@ -108,3 +108,22 @@ def cache_scene(item, grid: Grid, out_dir):
                         threshold=thr, valid_fraction=vf, datetime=str(item.datetime))
     tmp.rename(out)
     return out
+
+
+def read_reflectance(item, grid: Grid, bands=("blue", "green", "red", "nir")) -> dict:
+    """Bottom-of-atmosphere reflectances (offset applied) of ``bands`` on ``grid``.
+
+    Pixels outside the valid scene classification (clouds, shadows, no data) are NaN.
+    """
+    off = item_offset(item)
+    scl, _ = _read(_asset_href(item, "scl", "SCL"), grid, "nearest")
+    valid = np.isin(scl, VALID_SCL)
+    out = {}
+    for b in bands:
+        alias = {"blue": "B02", "green": "B03", "red": "B04", "nir": "B08"}.get(b, b)
+        a, _ = _read(_asset_href(item, b, alias), grid, "bilinear")
+        a = a.astype(np.float32)
+        r = a * 1e-4 + off
+        r[(~valid) | (a <= 0)] = np.nan
+        out[b] = r
+    return out

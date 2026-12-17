@@ -1,0 +1,82 @@
+{
+ "site": "arcachon",
+ "n_passes": 34,
+ "passes_without_sigma": [
+  "SWOT_L2_HR_PIXC_002_348_076R_20230823T120331_20230823T120342_PGD0_01"
+ ],
+ "n_cell_obs": 542133,
+ "datum_bias_removed": -0.09397917509078979,
+ "sigma_pred_median": 0.12988176941871643,
+ "sigma_pix_median": 0.28804242610931396,
+ "obs_nmad": 0.2863070986254216,
+ "obs_rmse": 0.8076386375583162,
+ "internal_pixel_scatter_over_sigma_pix": 0.7392348051071167,
+ "fit_nmad": {
+  "scale": 0.763840713185183,
+  "floor": 0.3501270490428337,
+  "n_classes": 8
+ },
+ "fit_rmse": {
+  "scale": 1.3309783596846125,
+  "floor": 0.4659575840466801,
+  "n_classes": 8
+ },
+ "z_raw": {
+  "n": 542133,
+  "nmad_z": 1.8880159742421143,
+  "std_z": 2.8325863045027444,
+  "within_1sigma": 0.4104122051230971,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.6883237139225983,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.8423523378949446,
+  "gauss_3sigma": 0.9973
+ },
+ "z_calibrated": {
+  "n": 542133,
+  "nmad_z": 0.7348215650615882,
+  "std_z": 1.2875865254591472,
+  "within_1sigma": 0.7694366511538682,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.9302292979766957,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.9704020969024206,
+  "gauss_3sigma": 0.9973
+ },
+ "dem_sigma_median": 0.35275009771038474,
+ "dem_z": {
+  "n": 45803,
+  "nmad_z": 0.41714693927272256,
+  "std_z": 1.0267003961008767,
+  "within_1sigma": 0.8679999126694758,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.9497194506910027,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.9764862563587537,
+  "gauss_3sigma": 0.9973
+ },
+ "dem_sigma_indep_median": 0.1491219067987551,
+ "dem_z_indep": {
+  "n": 45803,
+  "nmad_z": 0.9757719419504274,
+  "std_z": 1.9619189277359776,
+  "within_1sigma": 0.6641486365521909,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.868130908455778,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.9301137480077725,
+  "gauss_3sigma": 0.9973
+ },
+ "dem_sigma_empirical_median": 0.0760467955932933,
+ "dem_z_empirical": {
+  "n": 44628,
+  "nmad_z": 1.8715460384886495,
+  "std_z": 19.994371577435977,
+  "within_1sigma": 0.4165546293806579,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.6776687281527293,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.8152953302859192,
+  "gauss_3sigma": 0.9973
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "site": "arcachon",
+ "n_low_tide_passes": 34,
+ "n_periods": 3,
+ "random_scale_a": 0.763840713185183,
+ "null_test": {
+  "false_alarm_rate_1.96sigma": 0.2617830244531896,
+  "nmad_z_null": 1.622675454396957,
+  "z95_empirical": 3.9232056582657764,
+  "nmad_d_null_m": 0.276047958612442,
+  "abs_d95_null_m": 1.1114637851715088
+ },
+ "periods": [
+  {
+   "period": 1,
+   "start": "2023-09-04",
+   "end": "2024-12-07",
+   "n_passes": 12,
+   "coverage": 0.875200479011184,
+   "median_vs_lidar": -0.08101236417889596,
+   "nmad_vs_lidar": 0.1848416463234723,
+   "sigma_random_median": 0.06388648467737292
+  },
+  {
+   "period": 2,
+   "start": "2024-12-15",
+   "end": "2025-09-12",
+   "n_passes": 11,
+   "coverage": 0.9134358360242072,
+   "median_vs_lidar": -0.08826949536800383,
+   "nmad_vs_lidar": 0.18851638863086703,
+   "sigma_random_median": 0.07127822091792942
+  },
+  {
+   "period": 3,
+   "start": "2025-11-14",
+   "end": "2026-10-14",
+   "n_passes": 11,
+   "coverage": 0.8886298997070333,
+   "median_vs_lidar": -0.10596668362617495,
+   "nmad_vs_lidar": 0.1842007163972855,
+   "sigma_random_median": 0.07039372022509567
+  },
+  {
+   "period": "winter",
+   "start": null,
+   "end": null,
+   "n_passes": 17,
+   "coverage": 0.9505592027885293,
+   "median_vs_lidar": -0.08920362472534182,
+   "nmad_vs_lidar": 0.16431954584813122,
+   "sigma_random_median": 0.05702887540293726
+  },
+  {
+   "period": "summer",
+   "start": null,
+   "end": null,
+   "n_passes": 17,
+   "coverage": 0.9121100014969099,
+   "median_vs_lidar": -0.08875263631343844,
+   "nmad_vs_lidar": 0.17776901317012303,
+   "sigma_random_median": 0.0589154748495667
+  }
+ ],
+ "changes": [
+  {
+   "from": "1",
+   "to": "2",
+   "n_cells": 39695,
+   "median_change_m": -0.007013291120529175,
+   "median_ci95_lo": -0.011166954413056374,
+   "median_ci95_hi": -0.0033993124961853027,
+   "mean_change_m": -0.008505984209477901,
+   "mean_ci95_lo": -0.017143499106168747,
+   "mean_ci95_hi": 0.0002572528610471636,
+   "nmad_change_m": 0.19209629529118538,
+   "detectable_change_cell_m": 0.3776450901150988,
+   "frac_significant": 0.047335936515934,
+   "frac_significant_null": 0.05,
+   "frac_erosion_sig": 0.03025569971029097,
+   "frac_accretion_sig": 0.017080236805643027
+  },
+  {
+   "from": "2",
+   "to": "3",
+   "n_cells": 40055,
+   "median_change_m": -0.013417094945907593,
+   "median_ci95_lo": -0.017727036029100418,
+   "median_ci95_hi": -0.009456677362322807,
+   "mean_change_m": 0.015049334615468979,
+   "mean_ci95_lo": -0.0006683055544272065,
+   "mean_ci95_hi": 0.03426738828420639,
+   "nmad_change_m": 0.19854283139705656,
+   "detectable_change_cell_m": 0.39546459117172855,
+   "frac_significant": 0.03954562476594682,
+   "frac_significant_null": 0.05,
+   "frac_erosion_sig": 0.021919860192235675,
+   "frac_accretion_sig": 0.017625764573711147
+  },
+  {
+   "from": "1",
+   "to": "3",
+   "n_cells": 39314,
+   "median_change_m": -0.023402810096740723,
+   "median_ci95_lo": -0.028228193521499634,
+   "median_ci95_hi": -0.018714604899287224,
+   "mean_change_m": 0.00784224458038807,
+   "mean_ci95_lo": -0.010867015458643436,
+   "mean_ci95_hi": 0.030759712681174278,
+   "nmad_change_m": 0.1865198928773403,
+   "detectable_change_cell_m": 0.375349582717688,
+   "frac_significant": 0.04751488019535026,
+   "frac_significant_null": 0.05,
+   "frac_erosion_sig": 0.030523477641552627,
+   "frac_accretion_sig": 0.01699140255379763
+  },
+  {
+   "from": "winter",
+   "to": "summer",
+   "n_cells": 42227,
+   "median_change_m": 0.004565179347991943,
+   "median_ci95_lo": -0.000338203099090606,
+   "median_ci95_hi": 0.010958720929920673,
+   "mean_change_m": 0.07098531723022461,
+   "mean_ci95_lo": 0.04353199526667595,
+   "mean_ci95_hi": 0.1042078286409378,
+   "nmad_change_m": 0.16646007031202315,
+   "detectable_change_cell_m": 0.3256787761430711,
+   "frac_significant": 0.05093897269519502,
+   "frac_significant_null": 0.05,
+   "frac_erosion_sig": 0.02311317403556966,
+   "frac_accretion_sig": 0.027825798659625357
+  }
+ ]
+}
