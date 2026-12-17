@@ -1,0 +1,369 @@
+% Rapport (français). Compilation : cd report && lualatex rapport_fr.tex (deux passes)
+% Nombres : ../poster/valeurs.tex et table_*_fr.tex, générés par scripts/32_values.py depuis results/tables.
+\documentclass[11pt,a4paper]{article}
+\usepackage[french]{babel}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,xcolor,amsmath,enumitem,tabularx,float,caption}
+\usepackage[hidelinks]{hyperref}
+\input{../poster/valeurs.tex}
+\graphicspath{{../results/figures/}}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\m}{\,m}
+\title{\textbf{Évaluation des données SWOT pour la caractérisation des environnements côtiers}\\[2mm]
+\large Topographie de l'estran du Bassin d'Arcachon et niveaux d'eau de l'estuaire de la Gironde\\
+Étude de faisabilité sur données réelles}
+\author{Mamadou Galy Diallo\\ \small galy.quantum@gmail.com -- \url{https://github.com/mamadou-g-diallo/swot-coastal-france}}
+\date{Décembre 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent
+Cette étude teste, de bout en bout et sur données réelles, deux usages côtiers de la mission SWOT
+(NASA--CNES). \textbf{Axe 1} : \vNpassArc{} passages PIXC sur le Bassin d'Arcachon (juillet 2023 --
+décembre 2026). Retenir seulement les hauteurs des cellules émergées à marée basse donne un MNT de
+l'estran à 50\,m. Comparé au LiDAR HD de l'IGN, il présente un écart médian de \vSWmed\m, un NMAD de
+\vSWnmad\m{} (\vSWflatNmad\m{} sur les vasières planes) et un RMSE de \vSWrmse\m, et couvre
+\vSWcov\,\% de l'estran. Le RMSE est tiré par les berges de chenaux, les digues et les prés salés. Une
+série Sentinel-2 de \vNsTwo{} scènes, dont la fréquence d'immersion est calibrée par le MNT SWOT, donne
+sans marégraphe un MNT à 10\,m de qualité comparable (NMAD \vCALnmad\m, RMSE \vCALrmse\m).
+\textbf{Axe 2} : \vNprofGir{} acquisitions Raster 100\,m sur la Gironde. Sur \vNmatchGir{} comparaisons
+avec six marégraphes, l'écart médian est de \vGIRmed\m{} et le NMAD de \vGIRnmad\m. Les pentes de la
+surface sont retrouvées avec $r$ = \vSLr{} et une erreur NMAD de \vSLnmad\,cm/km. Les deux axes sont
+jugés faisables ; leurs limites sont détaillées en section~\ref{sec:bilan}.
+\end{abstract}
+
+\section{Contexte et objectifs}
+SWOT, lancé en décembre 2022, porte l'interféromètre radar en bande Ka \textbf{KaRIn}. Celui-ci mesure
+la hauteur des surfaces sur deux fauchées de 50\,km, de part et d'autre d'une bande de 20\,km au nadir,
+selon un cycle orbital de 21 jours~\cite{fu2024}. Pour les surfaces continentales et côtières, les
+produits haute résolution sont le nuage de points \textbf{PIXC} et la grille \textbf{Raster}, à 100 ou
+250\,m. Le stage proposé par Hytech-Imaging évalue leur intérêt pour deux applications :
+\begin{itemize}
+\item \textbf{axe 1} : reconstruire la topographie des estrans à partir d'acquisitions prises à
+  différents niveaux de marée, puis la comparer à des références LiDAR ;
+\item \textbf{axe 2} : décrire la répartition spatiale et temporelle des niveaux d'eau et les gradients
+  de hauteur dans un estuaire ;
+\end{itemize}
+et sa complémentarité avec Sentinel-2. Salameh \textit{et al.}~\cite{salameh2024} ont montré que les
+vasières émergées, humides donc brillantes en bande Ka, renvoient une hauteur interférométrique
+exploitable. Sun \textit{et al.}~\cite{sun2025} ont associé SWOT et Sentinel-2 pour dériver la
+topographie intertidale. Nous suivons ces deux pistes sur deux sites français et validons les
+résultats contre des références indépendantes.
+
+\section{Sites et données}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a1_site_tide_fr.png}
+\caption{a) Bassin d'Arcachon : MNT LiDAR HD de l'IGN et lagune retenue pour la validation (tirets).
+b) Niveau d'eau au marégraphe d'Eyrac lors des passages SWOT et Sentinel-2, comparé à la distribution
+de la marée observée.}\label{fig:site}
+\end{figure}
+
+\paragraph{Bassin d'Arcachon (axe 1).} Lagune mésotidale (marnage de vives-eaux d'environ 4\,m)
+couverte en grande partie de vasières et d'herbiers de zostères. Le marégraphe REFMAR d'Eyrac a son zéro
+hydrographique à $-$1,98\,m IGN69. La lagune est vue par la passe 348, dans la demi-fauchée droite de la
+tuile 076R, à 3--22\,km de la trace au sol, et par la passe 113, dans la demi-fauchée gauche de la
+tuile 233L. Les tuiles 348-075R et 348-076L ne touchent la baie qu'au nadir : elles sont écartées.
+
+\paragraph{Estuaire de la Gironde (axe 2).} Estuaire macrotidal d'environ 75\,km, de Royan au Bec
+d'Ambès. Six marégraphes REFMAR sont rattachés à l'IGN69 : Royan, Richard, Lamena, Pauillac-Trompeloup,
+Fort Médoc et Le Marquis. Bassens et Bordeaux ne publient pas ce rattachement et sont écartés. Les
+passes 042, 113, 348 et 419 sont exploitées dans le produit Raster 100\,m.
+
+\begin{table}[H]\centering\small
+\caption{Données (accès libre).}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule
+Produit & Usage & Volume \\ \midrule
+SWOT L2 HR PIXC, version D & Arcachon : hauteurs, classification, qualité & \vNpassArc{} passages \\
+SWOT L2 HR Raster 100\,m, version D & Gironde : \texttt{wse}, qualité, fraction d'eau & \vNinvGir{} scènes, \vNprofGir{} acquisitions \\
+Sentinel-2 L2A Collection 1 (Earth Search) & masques d'eau NDWI, tuile 30TXQ & \vNsTwo{} scènes retenues sur \vNsTwoTot \\
+REFMAR (SHOM), source temps réel 1\,min & niveau d'eau à chaque passage & 7 marégraphes \\
+LiDAR HD MNT (IGN, Géoplateforme WMS-R) & référence de l'estran & lu à 2\,m \\
+Grille RAF20 (IGN) & ellipsoïde $\rightarrow$ NGF-IGN69 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Architecture de la chaîne et méthodes}\label{sec:methodes}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{architecture_fr.png}
+\caption{Architecture de bout en bout. Chaque bloc est un module du paquet \texttt{swot\_coastal}
+(Apache-2.0, 25 tests unitaires, intégration continue ruff + pytest sous Python 3.11 et 3.12).}
+\end{figure}
+
+\paragraph{Accès et sélection.} L'inventaire est fait par une recherche CMR (\texttt{earthaccess}) à
+partir du 26/07/2023, début de l'orbite scientifique. On garde une granule par acquisition, dans la
+version la plus récente. Pendant l'étude, le serveur de téléchargement de PO.DAAC renvoyait une erreur
+HTTP 502. Les données ont donc été extraites côté serveur par \textbf{OPeNDAP (Hyrax)}. On lit d'abord
+une latitude sur 200 pour repérer la plage d'indices qui couvre le site, puis on demande seulement les
+13 variables utiles sur cette plage. On obtient 20 à 75\,Mo par acquisition au lieu de 0,9\,Go.
+
+\paragraph{Qualité.} Les drapeaux \texttt{geolocation\_qual} sont décodés d'après leurs noms. Les bits
+\textit{bad}, \textit{degraded}, \textit{missing} et \texttt{large\_karin\_gap} sont rejetés. L'eau
+sombre (classe 5) est exclue. Les autres classes sont gardées sur l'estran, car les vasières émergées
+sont souvent classées « eau ». Distance à la trace au sol retenue : 3--64\,km pour le PIXC, 10--60\,km
+pour le Raster. Pour le Raster, on garde \texttt{wse\_qual} $\le$ 1, une fraction d'eau d'au moins 0,5,
+au moins 10 échantillons PIXC et une fraction d'eau sombre inférieure à 0,5. Les drapeaux de glace sont
+sans objet sur ces sites.
+
+\paragraph{Corrections.} Dans le PIXC, \texttt{height} intègre déjà les corrections de troposphère,
+d'ionosphère et d'étalonnage aux croisements. Les marées solide, de charge (FES) et polaire sont
+fournies mais pas appliquées. On les retire pour obtenir des hauteurs liées à la croûte, comparables
+aux marégraphes et au LiDAR. Les altitudes NGF-IGN69 sont obtenues avec la grille RAF20 :
+$H = h - N_\text{RAF20}$ pour le PIXC et $H = \texttt{wse} + N_\text{EGM2008} - N_\text{RAF20}$ pour le
+Raster. L'écart entre EGM2008 et RAF20 vaut environ 0,64\,m à Arcachon.
+
+\paragraph{Niveau de marée.} Les séries REFMAR à la minute passent du zéro hydrographique à l'IGN69 grâce
+au rattachement publié. Elles sont nettoyées en plusieurs passes :
+\begin{itemize}
+\item paliers figés : au moins 20 valeurs identiques consécutives (ce défaut a été trouvé à Lamena) ;
+\item pics : plus de 0,3\,m d'écart à une médiane glissante sur 11 minutes ;
+\item salves : plus de 1\,m d'écart à une médiane sur 61 minutes ;
+\item valeurs isolées ;
+\item valeurs à plus de 1\,m des quantiles 0,1 et 99,9\,\% de la série.
+\end{itemize}
+Le niveau au temps d'illumination est ensuite interpolé, sans traverser de lacune de plus de
+15 minutes, et la phase de la marée est calculée.
+
+\paragraph{Axe 1 -- trois estimateurs.}
+\begin{enumerate}[label=(\alph*)]
+\item \textit{Hauteurs SWOT directes.} Pour chaque passage, les hauteurs sont agrégées par médiane sur
+  une grille de 50\,m. Une cellule est déclarée émergée si sa hauteur dépasse le niveau d'eau d'au moins
+  $\max(0{,}30\,\text{m};\,2\,\text{NMAD}/\sqrt{n})$. On ne garde que les passages où le niveau à Eyrac
+  est sous 0\,m IGN69 (\vNpassLow{} sur \vNpassArc) : à marée basse, la surface émergée contient celles
+  des marées plus hautes. Le MNT est la médiane des hauteurs émergées.
+\item \textit{Ligne d'eau Sentinel-2 et marégraphe}, d'après la méthode de Mason \textit{et
+  al.}~\cite{mason1995}. Masques d'eau NDWI~\cite{mcfeeters1996}, avec un seuil d'Otsu par scène et le
+  masque nuages SCL. Pour chaque pixel de 10\,m, on retient le niveau d'Eyrac qui minimise le nombre
+  d'observations mal classées. On rejette les pixels dont plus de 15\,\% des observations sont mal
+  classées.
+\item \textit{Fréquence d'immersion Sentinel-2 calibrée par SWOT}, dans l'esprit
+  de~\cite{sun2025}. Une régression isotone décroissante, apprise sur les cellules de 50\,m où le MNT
+  SWOT existe, transforme la fréquence d'immersion en altitude. Elle est ensuite appliquée à 10\,m.
+  Aucun marégraphe n'intervient.
+\end{enumerate}
+
+\paragraph{Validation.} La référence est le MNT LiDAR HD de l'IGN, lu à 2\,m puis moyenné à 10 et
+50\,m. Les surfaces en eau au moment du vol LiDAR (cellules plates, écart-type inférieur à 2\,cm, sous
+$-$0,9\,m) sont masquées. Le domaine de validation est la lagune entre $-$1,0\,m et +2,9\,m. Les plages
+océaniques, la flèche du Cap Ferret et les bancs de la passe sont exclus, car la houle et
+l'hydrodynamique de la passe y découplent le niveau d'eau de celui d'Eyrac. Indicateurs : médiane,
+biais, écart-type, RMSE, NMAD~\cite{hohle2009}, $r$ de Pearson, et erreurs ventilées par classe
+d'altitude, par relief interne et par géométrie de visée.
+
+\paragraph{Axe 2.} Chaque pixel reçoit une abscisse curviligne le long d'un axe tracé de l'embouchure
+au Bec d'Ambès. On garde les pixels à moins de 6\,km de l'axe. Les scènes Raster successives d'un même
+passage sont fusionnées. Le profil est calculé par tronçons de 2\,km : médiane et NMAD, avec rejet des
+valeurs à plus de $\max(0{,}5\,\text{m};\,3\,\text{NMAD})$ de la médiane. La validation compare la
+médiane SWOT à moins de 3\,km de chaque marégraphe au niveau mesuré au même instant. La pente est
+calculée par l'estimateur de Theil--Sen sur le tronçon encadré par des marégraphes (au moins 30\,km),
+et comparée à la pente des niveaux interpolés entre marégraphes sur le même tronçon.
+
+\paragraph{Exécution reprenable.} Les étapes longues tournent en services \texttt{systemd --user}
+à mémoire plafonnée. Elles tiennent un état JSON et écrivent des fichiers \texttt{.part} renommés en
+fin de traitement. Elles affichent leur progression ($i/N$). Toutes les figures, les tables et les
+nombres de ce rapport sont générés à partir des tables de résultats.
+
+\section{Résultats -- axe 1 : estran d'Arcachon}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a1_passes_low_high_fr.png}
+\caption{Hauteur SWOT moins niveau d'eau à Eyrac (passe 113). a) Marée basse : les vasières émergées
+apparaissent en rouge, avec des hauteurs jusqu'à 2\,m au-dessus de l'eau. b) Marée haute : la surface
+d'eau est à quelques centimètres du niveau du marégraphe.}
+\end{figure}
+Aux passages de marée haute, la surface de l'eau mesurée par SWOT dans la lagune s'écarte de quelques
+centimètres seulement du niveau d'Eyrac. La chaîne de correction et de changement de référentiel est
+donc cohérente. Aux passages de marée basse, la plupart des vasières émergées sont classées « eau ».
+Leur hauteur, elle, est bien la topographie (figure~\ref{fig:dem}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a1_dem_maps_fr.png}
+\caption{MNT SWOT à 50\,m (\vNpassLow{} passages de marée basse), LiDAR HD moyenné à 50\,m, et écart.}\label{fig:dem}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a1_scatter_errors_fr.png}
+\caption{a) SWOT contre LiDAR (50\,m). b) Erreur médiane $\pm$ NMAD selon l'altitude LiDAR pour les trois
+méthodes. c) Erreur des cellules émergées selon la distance à la trace au sol.}\label{fig:scatter}
+\end{figure}
+
+Le MNT SWOT couvre \vSWcov\,\% de l'estran de la lagune (\vSWn{} cellules de 50\,m). Contre le LiDAR, il
+présente un écart médian de \vSWmed\m, un NMAD de \vSWnmad\m, un RMSE de \vSWrmse\m{} et $r$ = \vSWr.
+L'écart entre NMAD et RMSE traduit une distribution à queues lourdes : \vSWgtOne\,\% des cellules ont
+une erreur de plus de 1\,m. Le tableau~\ref{tab:relief} montre que ces erreurs suivent le relief interne
+des cellules de 50\,m. Sur les vasières planes, le NMAD tombe à \vSWflatNmad\m. Sur les berges de
+chenaux et les digues, la médiane d'une cellule mélange des surfaces d'altitudes différentes. Les prés
+salés, au-dessus de 1,5\,m, montrent un biais négatif croissant (figure~\ref{fig:scatter}b). C'est
+cohérent avec un MNT LiDAR « sol » sous une végétation dense, que le radar ne voit pas de la même façon.
+Le résultat dépend peu du seuil de marée choisi (tableau~\ref{tab:sens}) : le NMAD reste entre
+\vSensNmadMin{} et \vSensNmadMax\m. Si l'on prenait tous les passages sans sélection, le RMSE monterait à
+\vSWallRmse\m, à cause de fausses émersions dues au bruit de la surface d'eau. La distance à la trace
+au sol a peu d'effet entre 5 et 55\,km. Elle en a près du nadir (moins de 5\,km) et au bord extérieur de
+la fauchée.
+
+\begin{table}[H]\centering\small
+\caption{Erreur du MNT SWOT selon le relief interne de la cellule de 50\,m (écart-type des valeurs LiDAR
+à 10\,m qu'elle contient).}\label{tab:relief}
+\input{table_relief_fr.tex}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Sensibilité au seuil de marée qui sélectionne les passages (médiane, NMAD et RMSE en m).}\label{tab:sens}
+\input{table_sensitivity_fr.tex}
+\end{table}
+
+\subsection{Complémentarité avec Sentinel-2}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a1_s2_dems_fr.png}
+\caption{MNT Sentinel-2 à 10\,m : a) ligne d'eau avec le marégraphe ; b) fréquence d'immersion calibrée par
+SWOT ; c) relation fréquence--altitude apprise sur SWOT (trait), avec en contrôle la médiane LiDAR par
+classe de fréquence (points).}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{a1_transect_fr.png}
+\caption{Profil à travers les estrans de l'est du Bassin.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{a1_methods_fr.png}
+\caption{Synthèse de la validation des trois méthodes.}
+\end{figure}
+
+Les \vNsTwo{} scènes retenues couvrent des niveaux d'eau de \vSsLmin{} à \vSsLmax\m{} à Eyrac. Les
+passages de Sentinel-2, toujours vers 11\,h UTC, n'atteignent ni les plus basses ni les plus hautes
+mers. La ligne d'eau avec marégraphe donne un écart médian de \vWLmed\m, un NMAD de \vWLnmad\m{} et un
+RMSE de \vWLrmse\m, pour \vWLcov\,\% de couverture. La fréquence d'immersion calibrée par SWOT donne un
+écart médian de \vCALmed\m, un NMAD de \vCALnmad\m{} et un RMSE de \vCALrmse\m, pour \vCALcov\,\% de
+couverture. Sur la plage d'altitude effectivement échantillonnée (\vSsLmin{} à \vSsLmax\m), les RMSE
+tombent à \vWLobsRmse{} et \vCALobsRmse\m. Au-dessus, aucune image ne voit l'eau monter : les deux
+méthodes Sentinel-2 sous-estiment fortement les prés salés (figure~\ref{fig:scatter}b), alors que SWOT
+les mesure directement.
+
+La complémentarité est double. D'abord, SWOT fournit la calibration altimétrique : la méthode b) n'a
+besoin d'aucun marégraphe. Elle est même moins biaisée que la ligne d'eau, parce qu'elle n'hérite pas
+de l'écart entre le niveau à Eyrac et le niveau réel sur les vasières de l'intérieur de la lagune,
+où la marée est amplifiée et déphasée. Ensuite, Sentinel-2 apporte la résolution de 10\,m, qui résout
+les petits chenaux que la grille SWOT de 50\,m lisse.
+
+\section{Résultats -- axe 2 : estuaire de la Gironde}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a2_map_hovmoller_fr.png}
+\caption{a) Surface de l'eau d'une acquisition SWOT Raster 100\,m. b) Profils de 2\,km de toutes les
+acquisitions, classés par niveau à Richard : on lit la répartition spatio-temporelle des niveaux.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{a2_profiles_fr.png}
+\caption{Profils SWOT (médiane $\pm$ NMAD) à différents états de la marée, avec les marégraphes au même
+instant (losanges).}\label{fig:prof}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a2_validation_slopes_fr.png}
+\caption{a) SWOT contre marégraphes. b) Écart par marégraphe. c) Pente de la surface : SWOT contre la
+pente entre marégraphes sur le même tronçon (rouge : marée montante à Richard ; bleu : descendante).}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Validation SWOT Raster 100\,m contre les marégraphes ($s$ : distance depuis l'embouchure).}\label{tab:gauges}
+\input{table_gauges_fr.tex}
+\end{table}
+
+Sur \vNmatchGir{} comparaisons, l'écart médian est de \vGIRmed\m, le NMAD de \vGIRnmad\m, le RMSE de
+\vGIRrmse\m{} et $r$ = \vGIRr. Une seule comparaison s'écarte de plus de 1\,m ; sans elle, le RMSE vaut
+\vGIRcleanRmse\m. Selon le marégraphe, le biais va de $-$10 à 0\,cm (tableau~\ref{tab:gauges}), avec un
+NMAD d'environ 5--6\,cm partout. Ces biais propres à chaque station relèvent sans doute des
+rattachements ZH/IGN69 et du référentiel (RAF20, réalisations ITRF/RGF93) plus que de SWOT. Ils
+gagneraient à être recoupés par des nivellements récents. Le profil SWOT suit la ligne interpolée
+entre marégraphes avec un NMAD de \vPROFnmad\m. Les pentes de la surface varient typiquement entre
+$\pm$1 et 3\,cm/km : négatives (la surface descend vers l'aval) en marée descendante, positives en
+marée montante quand l'onde remonte l'estuaire. Sur \vSLn{} profils, la pente SWOT suit la pente entre
+marégraphes avec $r$ = \vSLr, une régression de \vSLreg{} $\pm$ \vSLregSe{} et une erreur NMAD de
+\vSLnmad\,cm/km. SWOT rend donc visibles, en une seule image, l'onde de marée et les inversions de pente
+que le réseau de six points ne fait qu'échantillonner (figure~\ref{fig:prof}).
+
+Deux difficultés sont apparues et ont été traitées.
+\begin{itemize}
+\item \textit{Données de marégraphe défectueuses.} Lamena est resté figé à 2,48\,m pendant des heures,
+  et Royan comme Richard présentent des valeurs aberrantes. Avant ce contrôle qualité et
+  le passage à l'estimateur robuste, la corrélation entre les pentes tombait à 0,16.
+\item \textit{Garonne trop étroite.} En amont du Bec d'Ambès, la Garonne fait 300 à 500\,m de large :
+  les pixels de 100\,m y mélangent l'eau et les berges, et les profils deviennent incohérents. L'analyse
+  est donc arrêtée à 80\,km de l'embouchure.
+\end{itemize}
+
+\section{Discussion : incertitudes et limites}
+\begin{itemize}
+\item \textbf{Référentiel vertical.} On observe un biais commun de quelques centimètres : SWOT est plus
+  bas que la référence sur les deux sites. Il peut venir de RAF20 (précision centimétrique), de l'écart
+  entre ITRF2014 et RGF93, du système de marée permanente et de la précision absolue du LiDAR HD
+  (décimétrique).
+\item \textbf{Représentativité du marégraphe.} À Arcachon, le seul marégraphe est à Eyrac, près de la
+  passe. Dans le fond de la lagune, la marée est amplifiée et déphasée, ce qui affecte la sélection des
+  cellules émergées et la ligne d'eau. SWOT lui-même pourrait cartographier ce champ de niveaux à marée
+  haute.
+\item \textbf{Échantillonnage.} Avec un cycle de 21 jours et deux passes, seuls \vNpassLow{} passages
+  sur \vNpassArc{} tombent sous 0\,m en 3,4 ans. Un MNT annuel reste possible (environ 10 passages par an), mais pas un suivi événementiel. Sentinel-2, par son heure de passage, échantillonne mal les
+  extrêmes de marée.
+\item \textbf{Écart de dates.} Le LiDAR HD et SWOT n'ont pas été acquis aux mêmes dates. Les chenaux et
+  les bancs de la lagune bougent : une part de l'écart est morphologique, et non une erreur.
+\item \textbf{Résolution.} À 50\,m, les chenaux secondaires et les berges sont lissés. Le PIXC natif
+  (environ 10--60\,m selon la distance à la trace au sol) et la fusion avec Sentinel-2 à 10\,m y
+  remédient en partie.
+\item \textbf{Zones non évaluées.} La passe, les bancs d'Arguin et les plages océaniques ont été exclus.
+  Le LR (basse résolution) n'a pas été testé : sa grille de 2\,km est trop grossière pour l'estran.
+\end{itemize}
+
+\section{Bilan de faisabilité}\label{sec:bilan}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}XX@{}}
+\toprule
+ & Ce qui marche & Limites et incertitudes \\ \midrule
+\textbf{Axe 1}\newline \textcolor{green!45!black}{faisable} &
+MNT de l'estran par hauteurs SWOT directes : NMAD \vSWnmad\m{} (\vSWflatNmad\m{} sur les vasières planes),
+\vSWcov\,\% de couverture à 50\,m. Fusion avec Sentinel-2 : MNT à 10\,m sans marégraphe (NMAD \vCALnmad\m). &
+RMSE autour de \vSWrmse\m{} à cause des berges, des digues et des prés salés. Nécessite des passages de
+marée basse et un niveau d'eau de référence pour les sélectionner. Biais de quelques cm lié au
+référentiel. Passe et plages non évaluées. \\ \midrule
+\textbf{Axe 2}\newline \textcolor{green!45!black}{faisable} &
+Niveaux à \vGIRnmad\m{} près (NMAD) sur 80\,km, pentes à \vSLnmad\,cm/km près, à toutes les phases de
+marée ; répartition spatio-temporelle de l'onde de marée. &
+Biais de $-$10 à 0\,cm selon le marégraphe ; Garonne étroite non résolue par le Raster 100\,m (PIXC
+nécessaire) ; marégraphes à contrôler. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Intégration dans une chaîne de production.} Le paquet \texttt{swot\_coastal} va de
+l'inventaire au MNT validé. Il est sans dépendance propriétaire, reprenable et testé. Un service de
+production pourrait :
+\begin{enumerate}[label=(\roman*)]
+\item mettre à jour chaque année le MNT SWOT des estrans ;
+\item l'utiliser pour calibrer les produits Sentinel-2 déjà en place, sans marégraphe ;
+\item fournir des lignes d'eau d'estuaire pour la validation de modèles hydrodynamiques.
+\end{enumerate}
+
+\paragraph{Perspectives.} Exploiter le PIXC sur la Garonne et les chenaux ; produire des MNT par période
+pour suivre la morphologie ; corriger la marée dans la lagune avec SWOT lui-même ; étendre l'étude à la
+baie du Mont-Saint-Michel (marnage de 14\,m) et à la Loire ; et comparer aux levés Litto3D du SHOM.
+
+\section*{Reproductibilité}
+\small Code : \url{https://github.com/mamadou-g-diallo/swot-coastal-france}. Étapes :
+\texttt{01\_inventory}, \texttt{02\_fetch\_pixc}, \texttt{03\_fetch\_tides}, \texttt{04\_fetch\_reference},
+\texttt{05\_fetch\_raster}, \texttt{06\_fetch\_s2}, \texttt{10}--\texttt{12} (axe 1), \texttt{20} (axe 2),
+\texttt{30}--\texttt{32} (figures, schéma, valeurs). Les identifiants Earthdata sont lus dans
+\texttt{\textasciitilde/.netrc} ; les données sont rangées dans \texttt{\$SWOT\_COASTAL\_DATA}.
+
+\begin{thebibliography}{9}\small
+\bibitem{fu2024} L.-L. Fu \textit{et al.} (2024). The Surface Water and Ocean Topography Mission: a
+breakthrough in radar remote sensing of the ocean and land surface water. \textit{Geophysical Research
+Letters} 51, e2023GL107652.
+\bibitem{salameh2024} E. Salameh \textit{et al.} (2024). Evaluating SWOT's interferometric capabilities for
+mapping intertidal topography. \textit{Remote Sensing of Environment}.
+\bibitem{sun2025} Sun \textit{et al.} (2025). Deriving intertidal topography from SWOT data and Sentinel-2
+data. \textit{Geophysical Research Letters}.
+\bibitem{mason1995} D.C. Mason \textit{et al.} (1995). Construction of an inter-tidal digital elevation
+model by the ``water-line'' method. \textit{Geophysical Research Letters} 22(23), 3187--3190.
+\bibitem{mcfeeters1996} S.K. McFeeters (1996). The use of the Normalized Difference Water Index (NDWI) in
+the delineation of open water features. \textit{International Journal of Remote Sensing} 17(7), 1425--1432.
+\bibitem{hohle2009} J. Höhle, M. Höhle (2009). Accuracy assessment of digital elevation models by means of
+robust statistical methods. \textit{ISPRS Journal of Photogrammetry and Remote Sensing} 64(4), 398--406.
+\end{thebibliography}
+\end{document}

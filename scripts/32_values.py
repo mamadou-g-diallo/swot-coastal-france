@@ -100,3 +100,62 @@ for lang, path in (("fr", ROOT / "poster" / "valeurs.tex"), ("en", ROOT / "repor
         lines.append(f"\\newcommand{{\\v{k}}}{{{val}}}")
     path.write_text("\n".join(lines) + "\n")
 print(json.dumps(v, indent=1, default=float), flush=True)
+
+# ---------------------------------------------------------------- LaTeX tables for the reports
+SHORT = {"ROYAN_VIGICRUES": "Royan", "RICHARD": "Richard", "LAMENA": "Lamena", "PAUILLAC_TROMPELOUP": "Pauillac",
+         "FORT_MEDOC": "Fort Médoc", "LE_MARQUIS": "Le Marquis"}
+
+
+def num(x, lang, d=2):
+    s = f"{x:.{d}f}"
+    if s.startswith("-") and float(s) == 0:
+        s = s[1:]
+    s = s.replace("-", "$-$")
+    return s.replace(".", ",") if lang == "fr" else s
+
+
+relief = pd.read_csv(TABLES / "axis1_swot_error_vs_relief.csv")
+for lang in ("fr", "en"):
+    T = []
+    hdr = {"fr": ("Seuil de marée (m)", "passages", "couverture", "médiane", "NMAD", "RMSE"),
+           "en": ("Tide threshold (m)", "passes", "coverage", "median", "NMAD", "RMSE")}[lang]
+    T.append("\\begin{tabular}{lrrrrr}\\toprule")
+    T.append(" & ".join(hdr) + " \\\\ \\midrule")
+    for _, r in sens.iterrows():
+        thr = ("tous" if lang == "fr" else "all") if r["tide_max_ign69"] > 5 else num(r["tide_max_ign69"], lang)
+        T.append(f"{thr} & {int(r['n_passes'])} & {num(100 * r['coverage'], lang, 1)}\\,\\% & {num(r['median'], lang)} & "
+                 f"{num(r['nmad'], lang)} & {num(r['rmse'], lang)} \\\\")
+    T.append("\\bottomrule\\end{tabular}")
+    (ROOT / "report" / f"table_sensitivity_{lang}.tex").write_text("\n".join(T) + "\n")
+
+    T = ["\\begin{tabular}{lrrrrr}\\toprule"]
+    hdr = {"fr": ("Relief interne (m)", "cellules", "médiane", "NMAD", "RMSE", "$|d|>1$\\,m"),
+           "en": ("Sub-cell relief (m)", "cells", "median", "NMAD", "RMSE", "$|d|>1$\\,m")}[lang]
+    T.append(" & ".join(hdr) + " \\\\ \\midrule")
+    for _, r in relief.iterrows():
+        hi = "+" if r["relief_hi"] > 10 else num(r["relief_hi"], lang)
+        T.append(f"{num(r['relief_lo'], lang)}--{hi} & {int(r['n'])} & {num(r['median'], lang)} & {num(r['nmad'], lang)} & "
+                 f"{num(r['rmse'], lang)} & {num(100 * r['frac_abs_gt_1m'], lang, 1)}\\,\\% \\\\")
+    T.append("\\bottomrule\\end{tabular}")
+    (ROOT / "report" / f"table_relief_{lang}.tex").write_text("\n".join(T) + "\n")
+
+    T = ["\\begin{tabular}{lrrrrrr}\\toprule"]
+    hdr = {"fr": ("Marégraphe", "$s$ (km)", "n", "médiane (m)", "NMAD (m)", "RMSE (m)", "$r$"),
+           "en": ("Tide gauge", "$s$ (km)", "n", "median (m)", "NMAD (m)", "RMSE (m)", "$r$")}[lang]
+    T.append(" & ".join(hdr) + " \\\\ \\midrule")
+    pgs = pd.concat([pg[~pg["station"].astype(str).str.startswith("all")].sort_values("s_km"),
+                     pg[pg["station"].astype(str).str.startswith("all")]])
+    for _, r in pgs.iterrows():
+        if r["station"] == "all":
+            nm = "Ensemble" if lang == "fr" else "All"
+            T.append("\\midrule")
+        elif r["station"] == "all_without_gross":
+            nm = "Ensemble, $|d|\\le 1$\\,m" if lang == "fr" else "All, $|d|\\le 1$\\,m"
+        else:
+            nm = SHORT.get(r["name"], r["name"])
+        s_ = "" if pd.isna(r["s_km"]) else num(r["s_km"], lang, 0)
+        T.append(f"{nm} & {s_} & {int(r['n'])} & {num(r['median'], lang)} & {num(r['nmad'], lang)} & "
+                 f"{num(r['rmse'], lang)} & {num(r['r'], lang, 3)} \\\\")
+    T.append("\\bottomrule\\end{tabular}")
+    (ROOT / "report" / f"table_gauges_{lang}.tex").write_text("\n".join(T) + "\n")
+print("tables LaTeX écrites", flush=True)
