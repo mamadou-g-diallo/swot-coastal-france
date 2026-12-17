@@ -32,6 +32,41 @@ arcachon:
     end: "2026-12-15"
     max_cloud: 60
 
+brest:
+  description: "Rade de Brest (Brittany), ~20 km2 of tidal flats in sheltered coves and rias (Elorn, Aulne,
+    Daoulas), macrotidal (spring range ~7 m); next to Hytech-Imaging (Plouzane)"
+  axis: 1
+  bbox: [-4.60, 48.26, -4.15, 48.45]
+  grid_res_m: 10
+  swot_res_m: 50
+  pixc:
+    short_name: SWOT_L2_HR_PIXC_D
+    passes: [70, 169]
+    # 376 and 475 are short-lived (2023 and partial) passes: kept if they bring low-tide passes
+    tiles: ["069R", "239L", "240L", "069L", "070L", "240R"]
+  tide_gauge: 3            # REFMAR BREST (ZH = -3.635 m IGN69), inside the rade
+  reference: lidarhd
+  intertidal_range_ign69: [-3.6, 4.3]   # observed extremes at Brest, July 2023 - Dec. 2026
+  mean_sea_level_ign69: 0.45
+  validation_low_ign69: -3.0            # lowest LiDAR elevation kept in the validation domain
+  flight_water_max_ign69: -0.5          # flat LiDAR surfaces below this level = water at flight
+  # rade interior (excludes the Goulet and the outer Iroise coast, where the open-sea swell acts)
+  lagoon_polygon:
+    - [-4.540, 48.430]
+    - [-4.150, 48.470]
+    - [-4.150, 48.240]
+    - [-4.500, 48.240]
+    - [-4.545, 48.300]
+    - [-4.555, 48.345]
+    - [-4.535, 48.362]
+  sensitivity_tide_levels: [-2.5, -2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 9.9]
+  low_tide_max_ign69: -0.5  # lower ~40 % of the tidal range, as at Arcachon (0.0 m for [-2.1, 2.9])
+  emerged_margin_m: 0.30
+  sentinel2:
+    start: "2023-07-26"
+    end: "2026-12-15"
+    max_cloud: 60
+
 gironde:
   description: "Gironde estuary and tidal Garonne, macrotidal (range up to ~5-6 m at Bordeaux)"
   axis: 2

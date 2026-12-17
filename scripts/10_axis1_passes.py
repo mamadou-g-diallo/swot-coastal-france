@@ -15,10 +15,12 @@ import sys
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 from common import DATA, TABLES, site
 
 from swot_coastal import datum, pixc, tide
-from swot_coastal.gridding import Grid, bin_points
+from swot_coastal import uncertainty
+from swot_coastal.gridding import Grid, bin_mean, bin_points
 from swot_coastal.progress import Progress
 
 name = sys.argv[1] if len(sys.argv) > 1 else "arcachon"
@@ -41,6 +43,9 @@ for i, r in enumerate(inv.itertuples(), 1):
     if not f.exists():
         prog(i, f"{r.granule} absent")
         continue
+    if npz.exists() and "sigma" not in np.load(npz, allow_pickle=True).files and (
+            "dheight_dphase" in pq.read_schema(f).names):
+        npz.unlink()  # re-extracted with the uncertainty variables: recompute this pass
     if npz.exists():
         meta = dict(np.load(npz, allow_pickle=True)["meta"].item())
         rows.append(meta)
@@ -61,6 +66,11 @@ for i, r in enumerate(inv.itertuples(), 1):
     wat = bin_points(g, xx, yy, np.isin(df["classification"].to_numpy()[m], pixc.WATER_CLASSES).astype(float),
                      min_count=3)
     sig0 = bin_points(g, xx, yy, df["sig0"].to_numpy()[m], min_count=3)["median"]
+    # predicted 1-sigma of the cell median from the per-pixel phase-noise uncertainty
+    sig_pix = pixc.height_uncertainty(df)[m]
+    var_mean = bin_mean(g, xx, yy, sig_pix**2)
+    sigma = uncertainty.sigma_of_median(var_mean, b["count"])
+    sig_med = bin_points(g, xx, yy, sig_pix, min_count=3)["median"]
     qual_frac = float(m.mean())
     meta = {"granule": r.granule, "pass": r._4, "tile": r.tile, "cycle": r.cycle, "time": str(t)[:19],
             "tide_ign69": lvl, "rising": ph["rising"], "tide_fraction": ph["fraction"],
@@ -69,7 +79,8 @@ for i, r in enumerate(inv.itertuples(), 1):
     np.savez_compressed(out / f"{r.granule}.part.npz", h=b["median"].astype(np.float32),
                         nmad=b["nmad"].astype(np.float32), count=b["count"].astype(np.int32),
                         ct=ct.astype(np.float32), water=wat["median"].astype(np.float32),
-                        sig0=sig0.astype(np.float32), meta=np.array(meta, dtype=object))
+                        sig0=sig0.astype(np.float32), sigma=sigma.astype(np.float32),
+                        sigma_pix=sig_med.astype(np.float32), meta=np.array(meta, dtype=object))
     (out / f"{r.granule}.part.npz").rename(npz)
     rows.append(meta)
     prog(i, f"{r.granule} marée {lvl:+.2f} m, {meta['n_cells']} cellules")

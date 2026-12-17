@@ -38,8 +38,8 @@ with rasterio.open(DATA / "reference" / name / "ref_lidarhd_10m_mean.tif") as sr
     ref10 = src.read(1)
 with rasterio.open(DATA / "reference" / name / "ref_lidarhd_10m_std.tif") as src:
     std10 = src.read(1)
-LO, HI = -1.0, s["intertidal_range_ign69"][1]
-water_at_flight = (std10 < 0.02) & (ref10 < -0.9)
+LO, HI = s.get("validation_low_ign69", -1.0), s["intertidal_range_ign69"][1]
+water_at_flight = (std10 < 0.02) & (ref10 < s.get("flight_water_max_ign69", -0.9))
 valid10 = np.isfinite(ref10) & ~water_at_flight
 ref10_dom = np.where(valid10, ref10, np.nan)
 ref50 = block_reduce(ref10_dom, f, np.nanmean, min_valid=0.8)
@@ -84,7 +84,7 @@ dem2, _ = intertidal.combine_passes(H[low], E[low], min_passes=2)
 
 # sensitivity of the DEM to the low-tide threshold (all other settings fixed)
 sens = []
-for T in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 9.9):
+for T in s.get("sensitivity_tide_levels", (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 9.9)):
     sel = LV <= T
     if sel.sum() == 0:
         continue
@@ -94,7 +94,7 @@ for T in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 9.9):
     sens.append({"tide_max_ign69": T, "n_passes": int(sel.sum()), "coverage": m_.sum() / dom50.sum(),
                  "bias": st_["bias"], "median": st_["median"], "std": st_["std"], "rmse": st_["rmse"],
                  "nmad": st_["nmad"]})
-pd.DataFrame(sens).to_csv(TABLES / "axis1_swot_sensitivity_tide.csv", index=False)
+pd.DataFrame(sens).to_csv(TABLES / f"axis1_swot_sensitivity_tide_{name}.csv", index=False)
 print(pd.DataFrame(sens).round(3).to_string(index=False), flush=True)
 write_geotiff(work / "dem_swot_50m.tif", dem1.astype(np.float32), g)
 write_geotiff(work / "dem_swot_50m_n.tif", n_em.astype(np.float32), g)
@@ -109,8 +109,8 @@ for label, dem in (("swot_direct_min1pass", dem1), ("swot_direct_min2pass", dem2
     res[label] = st
 # reference-elevation dependent errors
 m = dom50 & np.isfinite(dem1)
-bins = stats.binned_stats(ref50[m], dem1[m] - ref50[m], np.arange(-1.0, 3.01, 0.5))
-pd.DataFrame(bins).to_csv(TABLES / "axis1_swot_error_vs_elevation.csv", index=False)
+bins = stats.binned_stats(ref50[m], dem1[m] - ref50[m], np.arange(LO, HI + 0.6, 0.5))
+pd.DataFrame(bins).to_csv(TABLES / f"axis1_swot_error_vs_elevation_{name}.csv", index=False)
 
 # --- per-pass error budget (emerged cells only)
 rows = []
@@ -121,18 +121,18 @@ for k, r in enumerate(keep):
                  "emerged_cells": int(m.sum()), "emerged_frac_domain": float(m.sum() / dom50.sum()),
                  "bias": st["bias"], "nmad": st["nmad"], "rmse": st["rmse"], "median": st["median"]})
 pp = pd.DataFrame(rows)
-pp.to_csv(TABLES / "axis1_swot_per_pass.csv", index=False)
+pp.to_csv(TABLES / f"axis1_swot_per_pass_{name}.csv", index=False)
 
 # --- error vs cross-track (emerged cells of the low-tide passes used in the DEM)
 allm = E[low] & dom50[None]
 d = (H[low] - ref50[None])[allm]
 ct = CT[low][allm] / 1000
 ctb = stats.binned_stats(ct, d, np.arange(0, 66, 5))
-pd.DataFrame(ctb).to_csv(TABLES / "axis1_swot_error_vs_crosstrack.csv", index=False)
+pd.DataFrame(ctb).to_csv(TABLES / f"axis1_swot_error_vs_crosstrack_{name}.csv", index=False)
 # --- error vs height above the water level
 above = (H[low] - LV[low][:, None, None])[allm]
 ab = stats.binned_stats(above, d, np.array([0.2, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0]))
-pd.DataFrame(ab).to_csv(TABLES / "axis1_swot_error_vs_above_water.csv", index=False)
+pd.DataFrame(ab).to_csv(TABLES / f"axis1_swot_error_vs_above_water_{name}.csv", index=False)
 
 # --- error vs sub-cell relief (std of the 10-m LiDAR values inside each 50-m cell)
 relief = block_reduce(ref10_dom, f, np.nanstd, min_valid=0.5)[: g.ny, : g.nx]
@@ -143,7 +143,7 @@ for a_, b_ in ((0, 0.1), (0.1, 0.25), (0.25, 0.5), (0.5, 1.0), (1.0, 99)):
     st = stats.error_stats(dem1[k], ref50[k])
     rb.append({"relief_lo": a_, "relief_hi": b_, "n": st["n"], "median": st["median"], "nmad": st["nmad"],
                "rmse": st["rmse"], "frac_abs_gt_1m": float(np.mean(np.abs(dem1[k] - ref50[k]) > 1)) if st["n"] else np.nan})
-pd.DataFrame(rb).to_csv(TABLES / "axis1_swot_error_vs_relief.csv", index=False)
+pd.DataFrame(rb).to_csv(TABLES / f"axis1_swot_error_vs_relief_{name}.csv", index=False)
 print(pd.DataFrame(rb).round(3).to_string(index=False), flush=True)
 d_all = (dem1 - ref50)[m]
 outl = {"frac_abs_gt_0p5": float(np.mean(np.abs(d_all) > 0.5)), "frac_abs_gt_1": float(np.mean(np.abs(d_all) > 1)),
@@ -154,7 +154,7 @@ summary = {"site": name, "n_passes": len(keep), "n_passes_used": int(low.sum()),
            "n_passes_low_tide_below_0m": int((LV < 0).sum()),
            "domain_cells_50m": int(dom50.sum()), "validation": res, "outliers": outl}
 (TABLES / f"axis1_swot_summary_{name}.json").write_text(json.dumps(summary, indent=1))
-pd.DataFrame(res).T.to_csv(TABLES / "axis1_swot_validation.csv")
+pd.DataFrame(res).T.to_csv(TABLES / f"axis1_swot_validation_{name}.csv")
 print(json.dumps(summary, indent=1), flush=True)
 print(pp.sort_values("tide_ign69").to_string(index=False), flush=True)
 print(pd.DataFrame(ctb).to_string(index=False), flush=True)

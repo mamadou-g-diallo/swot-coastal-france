@@ -47,8 +47,8 @@ def polygon_mask(grid, poly_lonlat):
 
 
 lagoon10 = polygon_mask(g10, s["lagoon_polygon"])
-LO, HI = -1.0, s["intertidal_range_ign69"][1]
-water_at_flight = (std10 < 0.02) & (ref10 < -0.9)
+LO, HI = s.get("validation_low_ign69", -1.0), s["intertidal_range_ign69"][1]
+water_at_flight = (std10 < 0.02) & (ref10 < s.get("flight_water_max_ign69", -0.9))
 dom10 = np.isfinite(ref10) & ~water_at_flight & (ref10 >= LO) & (ref10 <= HI) & lagoon10
 # pixels processed: the lagoon below HAT + 0.5 m (includes channels and flats never seen by LiDAR)
 proc10 = lagoon10 & np.isfinite(ref10) & (ref10 <= HI + 0.5)
@@ -129,8 +129,8 @@ for label, arr in (("s2_waterline_gauge", Z_wl_clean), ("s2_frequency_swot_calib
     st = stats.error_stats(arr[m], ref10[m])
     st["coverage_of_domain"] = float(m.sum() / dom10.sum())
     res[label] = st
-    eb = stats.binned_stats(ref10[m], arr[m] - ref10[m], np.arange(-1.0, 3.01, 0.5))
-    pd.DataFrame(eb).to_csv(TABLES / f"axis1_{label}_error_vs_elevation.csv", index=False)
+    eb = stats.binned_stats(ref10[m], arr[m] - ref10[m], np.arange(LO, HI + 0.6, 0.5))
+    pd.DataFrame(eb).to_csv(TABLES / f"axis1_{label}_error_vs_elevation_{name}.csv", index=False)
 # restricted to the elevation range actually sampled by the S2 tide levels (a waterline method cannot
 # resolve elevations above the highest level observed), for a fair comparison of the methods
 obs = dom10 & (ref10 >= L.min()) & (ref10 <= L.max())
@@ -151,8 +151,8 @@ for label, arr in (("s2_waterline_gauge_at50m", Z_wl_clean), ("s2_frequency_swot
     res[label] = st
 calib = pd.DataFrame({"freq": np.linspace(0.01, 0.99, 50)})
 calib["z_swot_calibrated"] = model.predict(calib["freq"])
-calib.to_csv(TABLES / "axis1_s2_frequency_calibration.csv", index=False)
-pd.DataFrame(res).T.to_csv(TABLES / "axis1_s2_validation.csv")
+calib.to_csv(TABLES / f"axis1_s2_frequency_calibration_{name}.csv", index=False)
+pd.DataFrame(res).T.to_csv(TABLES / f"axis1_s2_validation_{name}.csv")
 np.savez_compressed(work / "axis1_s2_arrays.npz", z_wl=Z_wl_clean, z_cal=Z_cal, freq=F, dom10=dom10,
                     ref10=np.where(np.isfinite(ref10), ref10, np.nan))
 summary = {"n_scenes_total": len(files), "n_scenes_used": int(len(L)),

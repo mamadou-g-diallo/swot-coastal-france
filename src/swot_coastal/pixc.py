@@ -21,7 +21,7 @@ from . import quality
 PIXC_VARIABLES = [
     "height", "classification", "geolocation_qual", "sig0", "water_frac", "phase_noise_std",
     "cross_track", "solid_earth_tide", "load_tide_fes", "pole_tide", "geoid",
-    "illumination_time", "bright_land_flag",
+    "illumination_time", "bright_land_flag", "dheight_dphase",
 ]
 """Variables kept by the subsetting step (latitude/longitude are always added)."""
 
@@ -51,6 +51,19 @@ def corrected_height(df: pd.DataFrame) -> np.ndarray:
         if c in df:
             h = h - np.nan_to_num(df[c].to_numpy(dtype=float))
     return h
+
+
+def height_uncertainty(df: pd.DataFrame) -> np.ndarray:
+    """Per-pixel 1-sigma height uncertainty (m) from the interferometric phase noise.
+
+    ``sigma_h = |dheight_dphase| x phase_noise_std`` (PIXC product description: phase noise
+    standard deviation in radians, sensitivity of the height to the phase in m/rad). It is the
+    random (thermal + decorrelation) part only: it ignores layover, classification and
+    systematic (roll, baseline, troposphere) errors. NaN when either variable is missing.
+    """
+    if "dheight_dphase" not in df or "phase_noise_std" not in df:
+        return np.full(len(df), np.nan)
+    return np.abs(df["dheight_dphase"].to_numpy(dtype=float)) * df["phase_noise_std"].to_numpy(dtype=float)
 
 
 def quality_mask(df: pd.DataFrame, attrs: dict | None = None, *, classes=None,

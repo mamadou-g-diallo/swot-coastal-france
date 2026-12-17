@@ -23,6 +23,7 @@ ap.add_argument("--limit", type=int, default=None)
 ap.add_argument("--workers", type=int, default=3)
 ap.add_argument("--inventory", default="pixc")
 ap.add_argument("--bbox", type=float, nargs=4, default=None)
+ap.add_argument("--tag", default="", help="state-file suffix, e.g. _v2 to re-extract with new variables")
 a = ap.parse_args()
 
 s = site(a.site)
@@ -33,7 +34,7 @@ if tiles:
     inv = inv[inv["tile"].isin(tiles)]
 out_dir = DATA / "pixc" / a.site
 out_dir.mkdir(parents=True, exist_ok=True)
-state = StepState(DATA / "logs" / f"fetch_pixc_{a.site}.json")
+state = StepState(DATA / "logs" / f"fetch_pixc_{a.site}{a.tag}.json")
 todo = [r for r in inv.itertuples() if not state.is_done(r.granule)]
 if a.limit:
     todo = todo[: a.limit]

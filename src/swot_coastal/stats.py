@@ -5,6 +5,15 @@ from __future__ import annotations
 import numpy as np
 
 
+def nmad(d) -> float:
+    """Normalised median absolute deviation 1.4826 x median(|d - median(d)|) of finite values."""
+    d = np.asarray(d, float)
+    d = d[np.isfinite(d)]
+    if d.size == 0:
+        return float("nan")
+    return float(1.4826 * np.median(np.abs(d - np.median(d))))
+
+
 def error_stats(estimate, reference) -> dict:
     """Bias, standard deviation, RMSE, NMAD and more for ``estimate - reference``.
 

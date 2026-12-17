@@ -14,7 +14,8 @@ from swot_coastal.progress import Progress
 
 START, END = "2023-07-01", "2026-12-15"
 rows = []
-for name in sys.argv[1:] or ["arcachon", "gironde"]:
+sites = sys.argv[1:] or ["arcachon", "gironde"]
+for name in sites:
     s = site(name)
     ids = [s["tide_gauge"]] if "tide_gauge" in s else s["tide_gauges"]
     for sid in ids:
@@ -35,4 +36,7 @@ for name in sys.argv[1:] or ["arcachon", "gironde"]:
                      "h_min": ser["h_ign69"].min() if len(ser) else None,
                      "h_max": ser["h_ign69"].max() if len(ser) else None})
         print(rows[-1], flush=True)
-pd.DataFrame(rows).to_csv(TABLES / "tide_gauges.csv", index=False)
+old = pd.read_csv(TABLES / "tide_gauges.csv") if (TABLES / "tide_gauges.csv").exists() else pd.DataFrame()
+if len(old):  # keep the gauges of the sites not processed in this run
+    old = old[~old["site"].isin(sites)]
+pd.concat([old, pd.DataFrame(rows)], ignore_index=True).to_csv(TABLES / "tide_gauges.csv", index=False)

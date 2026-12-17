@@ -15,9 +15,9 @@ sw = json.loads((TABLES / "axis1_swot_summary_arcachon.json").read_text())
 s2 = json.loads((TABLES / "axis1_s2_summary_arcachon.json").read_text())
 a2 = json.loads((TABLES / "axis2_summary_gironde.json").read_text())
 pg = pd.read_csv(TABLES / "axis2_validation_per_gauge.csv")
-pp = pd.read_csv(TABLES / "axis1_swot_per_pass.csv")
+pp = pd.read_csv(TABLES / "axis1_swot_per_pass_arcachon.csv")
 passes = pd.read_csv(TABLES / "axis1_passes_arcachon.csv")
-sens = pd.read_csv(TABLES / "axis1_swot_sensitivity_tide.csv")
+sens = pd.read_csv(TABLES / "axis1_swot_sensitivity_tide_arcachon.csv")
 inv_a = pd.read_csv(TABLES / "inventory_arcachon_pixc.csv")
 inv_g = pd.read_csv(TABLES / "inventory_gironde_raster.csv")
 match = pd.read_csv(TABLES / "axis2_gauge_matchups.csv")
@@ -61,8 +61,8 @@ v.update({
     "SLnmad": a2["slope_error_stats"]["nmad"], "SLr": a2["slope_error_stats"]["r"], "SLn": a2["slope_error_stats"]["n"],
     "SLmedAbs": a2["slope_cm_per_km_median_abs"], "SLrmse": a2["slope_error_stats"]["rmse"],
     "SLreg": a2["slope_regression_swot_on_gauges"]["slope"], "SLregSe": a2["slope_regression_swot_on_gauges"]["slope_se"],
-    "SWflatNmad": float(pd.read_csv(TABLES / "axis1_swot_error_vs_relief.csv")["nmad"].iloc[0]),
-    "SWflatRmse": float(pd.read_csv(TABLES / "axis1_swot_error_vs_relief.csv")["rmse"].iloc[0]),
+    "SWflatNmad": float(pd.read_csv(TABLES / "axis1_swot_error_vs_relief_arcachon.csv")["nmad"].iloc[0]),
+    "SWflatRmse": float(pd.read_csv(TABLES / "axis1_swot_error_vs_relief_arcachon.csv")["rmse"].iloc[0]),
     "SWgtOne": 100 * sw["outliers"]["frac_abs_gt_1"],
 })
 for _, r in pg[pg["station"] != "all"].iterrows():
@@ -114,7 +114,7 @@ def num(x, lang, d=2):
     return s.replace(".", ",") if lang == "fr" else s
 
 
-relief = pd.read_csv(TABLES / "axis1_swot_error_vs_relief.csv")
+relief = pd.read_csv(TABLES / "axis1_swot_error_vs_relief_arcachon.csv")
 for lang in ("fr", "en"):
     T = []
     hdr = {"fr": ("Seuil de marée (m)", "passages", "couverture", "médiane", "NMAD", "RMSE"),

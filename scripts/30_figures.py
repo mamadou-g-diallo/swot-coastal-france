@@ -145,12 +145,12 @@ axs[0].set_ylabel(tr("SWOT (m)", "SWOT (m)"))
 axs[0].set_title(tr("a) SWOT direct vs LiDAR (50 m)", "a) SWOT direct vs LiDAR (50 m)"))
 axs[0].text(-0.9, 3.0, f"n = {v1['n']}\n{tr('médiane', 'median')} = {dec(v1['median'])} m\nNMAD = {dec(v1['nmad'])} m\n"
             f"RMSE = {dec(v1['rmse'])} m\nr = {dec(v1['r'])}", va="top", fontsize=10)
-eb = pd.read_csv(TABLES / "axis1_swot_error_vs_elevation.csv")
+eb = pd.read_csv(TABLES / "axis1_swot_error_vs_elevation_arcachon.csv")
 c = (eb["lo"] + eb["hi"]) / 2
 axs[1].errorbar(c, eb["median"], yerr=eb["nmad"], fmt="o-", color=C_SWOT, capsize=4, label="SWOT")
-for lab, col, f_ in ((tr("S2 ligne d'eau", "S2 waterline"), C_WL, "axis1_s2_waterline_gauge_error_vs_elevation.csv"),
+for lab, col, f_ in ((tr("S2 ligne d'eau", "S2 waterline"), C_WL, "axis1_s2_waterline_gauge_error_vs_elevation_arcachon.csv"),
                      (tr("S2 fréquence calibrée SWOT", "S2 frequency, SWOT-calibrated"), C_S2,
-                      "axis1_s2_frequency_swot_calibrated_error_vs_elevation.csv")):
+                      "axis1_s2_frequency_swot_calibrated_error_vs_elevation_arcachon.csv")):
     e = pd.read_csv(TABLES / f_)
     axs[1].errorbar((e["lo"] + e["hi"]) / 2 + (0.05 if col == C_WL else 0.1), e["median"], yerr=e["nmad"],
                     fmt="s-", color=col, capsize=4, label=lab)
@@ -159,7 +159,7 @@ axs[1].set_xlabel(tr("altitude LiDAR (m)", "LiDAR elevation (m)"))
 axs[1].set_ylabel(tr("écart médian ± NMAD (m)", "median difference ± NMAD (m)"))
 axs[1].set_title(tr("b) Erreur selon l'altitude", "b) Error vs elevation"))
 axs[1].legend(fontsize=9)
-ct = pd.read_csv(TABLES / "axis1_swot_error_vs_crosstrack.csv")
+ct = pd.read_csv(TABLES / "axis1_swot_error_vs_crosstrack_arcachon.csv")
 ct = ct[ct["n"] >= 200]
 axs[2].errorbar((ct["lo"] + ct["hi"]) / 2, ct["median"], yerr=ct["nmad"], fmt="o-", color=C_SWOT, capsize=4)
 axs[2].axhline(0, color="k", lw=0.8)
@@ -177,7 +177,7 @@ for ax, arr, ttl in ((axs[0], np.where(dom10, s2["z_wl"], np.nan), tr("a) S2 lig
     ax.set_xlim(366, 385)
     ax.set_ylim(6398, 6418.5)
     plt.colorbar(im, ax=ax, shrink=0.75, label="m NGF-IGN69")
-cal = pd.read_csv(TABLES / "axis1_s2_frequency_calibration.csv")
+cal = pd.read_csv(TABLES / "axis1_s2_frequency_calibration_arcachon.csv")
 fq = s2["freq"]
 F50 = np.full(g50.shape, np.nan)
 from swot_coastal.gridding import block_reduce  # noqa: E402

@@ -86,6 +86,19 @@ def bin_points(grid: Grid, x, y, z, min_count=1) -> dict:
             "nmad": nmad.reshape(grid.shape)}
 
 
+def bin_mean(grid: Grid, x, y, z) -> np.ndarray:
+    """Per-cell mean of ``z`` (NaN where no finite value)."""
+    row, col = grid.index(x, y)
+    z = np.asarray(z, dtype=float)
+    ok = (row >= 0) & np.isfinite(z)
+    flat = row[ok] * grid.nx + col[ok]
+    s = np.bincount(flat, weights=z[ok], minlength=grid.ny * grid.nx)
+    n = np.bincount(flat, minlength=grid.ny * grid.nx)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = np.where(n > 0, s / n, np.nan)
+    return out.reshape(grid.shape)
+
+
 def block_reduce(a, factor: int, func=np.nanmean, min_valid=0.5):
     """Aggregate a 2-D array by ``factor``×``factor`` blocks (pads with NaN)."""
     a = np.asarray(a, dtype=float)
