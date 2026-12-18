@@ -1,8 +1,8 @@
 # Architecture de la chaîne de traitement
 
-*[English version](architecture_en.md)*
+*[English version](../architecture.md)*
 
-![Schéma](../results/figures/architecture_fr.png)
+![Schéma](../../results/figures/architecture_fr.png)
 
 La chaîne va de la recherche des acquisitions jusqu'au poster. Chaque bloc est un module du paquet
 `swot_coastal`, appelé par un script numéroté de `scripts/`. Les données lourdes sont rangées dans

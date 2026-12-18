@@ -1,8 +1,10 @@
 # Annexe : méthodes, équations et références
 
+*[English version](../methods.md)*
+
 Cette annexe rassemble toutes les équations de la chaîne `swot_coastal` et indique, pour chacune, la
 référence dont elle est tirée et le module qui la met en œuvre. Les valeurs numériques des seuils sont
-celles de `config/sites.yaml` et des scripts `10` à `20`.
+celles de `config/sites.yaml` et des scripts `10` à `16` et `20`.
 
 ## 1. Sources de la démarche
 

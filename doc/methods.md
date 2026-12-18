@@ -1,8 +1,10 @@
 # Appendix: methods, equations and references
 
+*[Version française](fr/methods.md)*
+
 This appendix gathers every equation of the `swot_coastal` chain and gives, for each one, the reference
 it comes from and the module that implements it. Threshold values are those of `config/sites.yaml` and
-scripts `10` to `20`.
+scripts `10` to `16` and `20`.
 
 ## 1. Sources of the approach
 

@@ -1,6 +1,6 @@
 # Processing-chain architecture
 
-*[Version française](architecture_fr.md)*
+*[Version française](fr/architecture.md)*
 
 ![Diagram](../results/figures/architecture_en.png)
 
