@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swot_coastal"
-version = "0.1.0"
+version = "0.2.0"
 description = "SWOT KaRIn HR (PIXC, Raster) processing for coastal environments: intertidal topography, estuarine water-surface gradients, Sentinel-2 complementarity"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -42,6 +42,9 @@ dependencies = [
 [project.optional-dependencies]
 test = ["pytest>=7"]
 dev = ["pytest>=7", "ruff>=0.5"]
+
+[project.scripts]
+swot-coastal = "swot_coastal.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/mamadou-g-diallo/swot-coastal-france"

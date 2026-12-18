@@ -7,6 +7,6 @@ validate it against LiDAR references, and analyse estuarine water-surface
 gradients. Sentinel-2 waterlines complement SWOT for intertidal mapping.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["__version__"]

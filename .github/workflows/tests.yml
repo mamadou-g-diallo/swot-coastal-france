@@ -36,4 +36,5 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           python -c "import swot_coastal; print(swot_coastal.__version__, swot_coastal.__file__)"
+          swot-coastal --version
           pytest -q "$GITHUB_WORKSPACE/tests" -p no:cacheprovider
