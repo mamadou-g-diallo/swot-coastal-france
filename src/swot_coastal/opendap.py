@@ -27,7 +27,14 @@ _DAP4_NS = "{http://xml.opendap.org/ns/DAP/4.0#}"
 
 
 def make_session():
-    """Return a ``requests.Session`` carrying an Earthdata bearer token."""
+    """HTTP session authenticated on NASA Earthdata.
+
+    Returns
+    -------
+    requests.Session
+        Session carrying a bearer token obtained by earthaccess from
+        ``~/.netrc``; the token is kept in memory only.
+    """
     import earthaccess
     import requests
 
@@ -38,6 +45,19 @@ def make_session():
 
 
 def granule_url(ccid: str, granule: str) -> str:
+    """OPeNDAP URL of a granule.
+
+    Parameters
+    ----------
+    ccid : str
+        Collection concept id.
+    granule : str
+        Granule name.
+
+    Returns
+    -------
+    str
+    """
     return OPENDAP_ROOT.format(ccid=ccid, granule=granule)
 
 
@@ -60,9 +80,16 @@ def _get(session, url, params=None, timeout=600, retries=6):
 
 
 def parse_dmr(xml_text: str) -> dict:
-    """Parse a DAP4 DMR: dimensions, and per-variable type/dims/attributes.
+    """Parse a DAP4 dataset description (DMR).
 
-    Returns ``{"dims": {name: size}, "vars": {"/group/var": {"type", "dims", "attrs"}}}``.
+    Parameters
+    ----------
+    xml_text : str
+
+    Returns
+    -------
+    dict
+        ``{"dims": {name: size}, "vars": {"/group/var": {"type", "dims", "attrs"}}}``.
     """
     root = ET.fromstring(xml_text)
     out = {"dims": {}, "vars": {}}
@@ -93,13 +120,38 @@ def parse_dmr(xml_text: str) -> dict:
 
 
 def get_dmr(session, url) -> dict:
+    """Download and parse the DMR of a granule.
+
+    Parameters
+    ----------
+    session : requests.Session
+    url : str
+        OPeNDAP URL of the granule.
+
+    Returns
+    -------
+    dict
+        See `parse_dmr`.
+    """
     return parse_dmr(_get(session, url + ".dmr.xml", timeout=180).text)
 
 
 def fetch_vars(session, url, variables, slices=None) -> dict:
-    """Fetch variables (DAP4 paths) with optional index slices, return numpy arrays.
+    """Fetch variables, optionally over index slices.
 
-    ``slices`` maps a variable path to a string such as ``"[100:1:200]"`` (inclusive).
+    Parameters
+    ----------
+    session : requests.Session
+    url : str
+    variables : list of str
+        DAP4 paths, e.g. ``"/pixel_cloud/height"``.
+    slices : dict, optional
+        Path to a constraint such as ``"[100:1:200]"`` (inclusive bounds).
+
+    Returns
+    -------
+    dict
+        Path to ``(array, fill_value)``.
     """
     import h5py
 
@@ -117,10 +169,25 @@ def fetch_vars(session, url, variables, slices=None) -> dict:
 
 
 def bbox_index_range(lat, lon, bbox, stride, n_total, pad=2):
-    """Index range ``[i0, i1]`` of a strided lat/lon sample intersecting ``bbox``.
+    """Index range of a strided sample that intersects a bounding box.
 
-    ``bbox = (lon_min, lat_min, lon_max, lat_max)``. Returns ``None`` when no
-    sampled point falls in the box. The range is padded by ``pad`` strides.
+    Parameters
+    ----------
+    lat, lon : ndarray
+        Strided sample of the point coordinates.
+    bbox : sequence of float
+        ``(lon_min, lat_min, lon_max, lat_max)``.
+    stride : int
+        Sampling step of ``lat``/``lon`` in the full point dimension.
+    n_total : int
+        Size of the point dimension.
+    pad : int, optional
+        Padding in strides on each side (default 2).
+
+    Returns
+    -------
+    tuple of int or None
+        ``(i0, i1)`` inclusive, or None if no sampled point is in the box.
     """
     lon_min, lat_min, lon_max, lat_max = bbox
     m = (lat >= lat_min) & (lat <= lat_max) & (lon >= lon_min) & (lon <= lon_max)
@@ -134,10 +201,35 @@ def bbox_index_range(lat, lon, bbox, stride, n_total, pad=2):
 
 def subset_pixc(session, url, bbox, variables, group="pixel_cloud", stride=200,
                 block=1_500_000, progress=None):
-    """Subset a PIXC granule over ``bbox``; returns ``(dict of arrays, attrs)``.
+    """Subset a PIXC granule over a bounding box.
 
-    Fill values are converted to NaN for floating variables. ``attrs`` holds the
-    variable attributes from the DMR (flag meanings, comments, units).
+    A strided read of latitude and longitude locates the index range of the
+    box, then only the requested variables are read over that range, in blocks.
+
+    Parameters
+    ----------
+    session : requests.Session
+    url : str
+    bbox : sequence of float
+        ``(lon_min, lat_min, lon_max, lat_max)``.
+    variables : list of str
+        Variable names of the group (latitude and longitude are always added).
+    group : str, optional
+        Default ``"pixel_cloud"``.
+    stride : int, optional
+        Sampling step used to locate the box (default 200).
+    block : int, optional
+        Points per request (default 1 500 000).
+    progress : callable, optional
+        Called as ``progress(i, n)`` after each block.
+
+    Returns
+    -------
+    data : dict or None
+        Variable name to array, restricted to the box; fill values of float
+        variables become NaN. None if the granule misses the box.
+    attrs : dict
+        Variable attributes from the DMR (flag meanings, units).
     """
     dmr = get_dmr(session, url)
     n = dmr["dims"].get(f"{group}/points") or dmr["dims"].get("points")
@@ -175,9 +267,24 @@ def subset_pixc(session, url, bbox, variables, group="pixel_cloud", stride=200,
 
 
 def subset_raster(session, url, bbox_xy, variables, x_name="x", y_name="y"):
-    """Subset a SWOT Raster granule over a bounding box in its native UTM CRS.
+    """Subset a SWOT Raster granule over a box in its native UTM projection.
 
-    ``bbox_xy = (xmin, ymin, xmax, ymax)`` in metres. Returns ``(data, x, y, attrs)``.
+    Parameters
+    ----------
+    session : requests.Session
+    url : str
+    bbox_xy : sequence of float
+        ``(xmin, ymin, xmax, ymax)`` in metres.
+    variables : list of str
+    x_name, y_name : str, optional
+        Names of the coordinate variables.
+
+    Returns
+    -------
+    data : dict or None
+    x, y : ndarray or None
+        Coordinates of the subset.
+    attrs : dict
     """
     dmr = get_dmr(session, url)
     xs = fetch_vars(session, url, [f"/{x_name}", f"/{y_name}"])

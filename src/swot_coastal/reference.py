@@ -27,7 +27,23 @@ LAYERS = {
 
 
 def fetch_tile(layer, bbox, size, path):
-    """Fetch one raw-elevation tile; ``bbox`` in Lambert-93, ``size`` in pixels."""
+    """Fetch one raw-elevation tile from the IGN WMS-R service and cache it.
+
+    Parameters
+    ----------
+    layer : str
+        ``"lidarhd"``, ``"rgealti"`` or a full layer name.
+    bbox : sequence of float
+        Lambert-93 bounds ``(xmin, ymin, xmax, ymax)``.
+    size : int
+        Tile size in pixels (square).
+    path : str or Path
+        GeoTIFF cache file; returned at once if it exists.
+
+    Returns
+    -------
+    Path
+    """
     import requests
 
     from .gridding import write_geotiff
@@ -62,7 +78,22 @@ def fetch_tile(layer, bbox, size, path):
 
 
 def fetch_mosaic(layer, grid: Grid, out_dir, tile_px=2000, progress=None):
-    """Fetch tiles covering ``grid`` at its resolution; returns list of tile paths."""
+    """Fetch the tiles covering a grid at its resolution.
+
+    Parameters
+    ----------
+    layer : str
+    grid : Grid
+    out_dir : str or Path
+    tile_px : int, optional
+        Tile size in pixels (default 2000).
+    progress : callable, optional
+        Called as ``progress(i, n)``.
+
+    Returns
+    -------
+    list of Path
+    """
     span = tile_px * grid.res
     xmin, ymin, xmax, ymax = grid.bounds
     xs = np.arange(xmin, xmax, span)
@@ -81,6 +112,18 @@ def fetch_mosaic(layer, grid: Grid, out_dir, tile_px=2000, progress=None):
 
 
 def build_vrt(paths, out):
+    """Build a GDAL virtual mosaic of tiles.
+
+    Parameters
+    ----------
+    paths : iterable of Path
+    out : str or Path
+
+    Returns
+    -------
+    str or Path
+        ``out``.
+    """
     from osgeo import gdal
 
     gdal.BuildVRT(str(out), [str(p) for p in paths])
@@ -88,9 +131,24 @@ def build_vrt(paths, out):
 
 
 def flat_water_mask(dem, res, window_m=30.0, max_std=0.03, below=None):
-    """Mask of locally flat areas (std < ``max_std`` over ``window_m``), optionally below a level.
+    """Locally flat areas of a DTM, i.e. water at the LiDAR flight time.
 
-    Flat surfaces at the bottom of the tidal range are water at LiDAR flight time.
+    Parameters
+    ----------
+    dem : array_like
+    res : float
+        Cell size (m).
+    window_m : float, optional
+        Window of the local standard deviation (default 30 m).
+    max_std : float, optional
+        Flatness threshold (default 0.03 m).
+    below : float, optional
+        Only flag flat areas below this elevation.
+
+    Returns
+    -------
+    ndarray of bool
+        Also True where the DTM has no data.
     """
     from scipy.ndimage import uniform_filter
 

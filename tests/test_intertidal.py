@@ -14,7 +14,7 @@ def test_waterline_threshold_recovers_elevation():
     assert np.all(out["errors"] == 0)
 
 
-def test_waterline_status_always_wet_dry():
+def test_waterline_status_flags_always_wet_or_dry():
     levels = np.array([0.0, 1.0, 2.0])
     wet = np.array([[1, 0], [1, 0], [1, 0]], dtype=float)
     out = intertidal.waterline_threshold(wet, levels)
@@ -22,7 +22,7 @@ def test_waterline_status_always_wet_dry():
     assert np.all(np.isnan(out["z"]))
 
 
-def test_waterline_tolerates_noise():
+def test_waterline_tolerates_misclassified_observations():
     rng = np.random.default_rng(2)
     levels = rng.uniform(-2, 2, 200)
     wet = (levels > 0.3).astype(float)
@@ -32,7 +32,7 @@ def test_waterline_tolerates_noise():
     assert abs(out["z"][0] - 0.3) < 0.2
 
 
-def test_emerged_and_combine():
+def test_emerged_cells_and_multi_pass_median():
     h = np.array([[0.5, 0.1], [1.0, np.nan]])
     m = intertidal.emerged_cells(h, np.full_like(h, 0.2), np.full(h.shape, 9), water_level=0.0)
     assert m.tolist() == [[True, False], [True, False]]
@@ -42,7 +42,7 @@ def test_emerged_and_combine():
     assert np.isclose(dem[0, 0], 0.55) and n[0, 0] == 2 and np.isnan(dem[0, 1])
 
 
-def test_inundation_frequency_and_calibration():
+def test_inundation_frequency_isotonic_calibration():
     rng = np.random.default_rng(3)
     z = rng.uniform(-2, 2, 500)
     levels = rng.uniform(-2.5, 2.5, 60)

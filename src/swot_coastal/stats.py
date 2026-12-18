@@ -6,7 +6,17 @@ import numpy as np
 
 
 def nmad(d) -> float:
-    """Normalised median absolute deviation 1.4826 x median(|d - median(d)|) of finite values."""
+    """Normalised median absolute deviation of the finite values.
+
+    Parameters
+    ----------
+    d : array_like
+
+    Returns
+    -------
+    float
+        ``1.4826 * median(|d - median(d)|)``; NaN if empty.
+    """
     d = np.asarray(d, float)
     d = d[np.isfinite(d)]
     if d.size == 0:
@@ -15,10 +25,23 @@ def nmad(d) -> float:
 
 
 def error_stats(estimate, reference) -> dict:
-    """Bias, standard deviation, RMSE, NMAD and more for ``estimate - reference``.
+    """Validation statistics of ``estimate - reference``.
 
-    NMAD = 1.4826 × median(|d − median(d)|) is the robust spread used for DEM
-    validation (Höhle & Höhle 2009); it equals the standard deviation for Gaussian errors.
+    Parameters
+    ----------
+    estimate, reference : array_like
+        Same shape; pairs with a non-finite member are ignored.
+
+    Returns
+    -------
+    dict
+        ``n``, ``bias`` (mean), ``median``, ``std``, ``rmse``, ``nmad``, ``mae``,
+        ``p95_abs`` and Pearson ``r`` between estimate and reference.
+
+    Notes
+    -----
+    The NMAD is the robust spread used for DEM validation (Höhle & Höhle, 2009);
+    it equals the standard deviation for Gaussian errors.
     """
     e = np.asarray(estimate, dtype=float).ravel()
     r = np.asarray(reference, dtype=float).ravel()
@@ -43,7 +66,22 @@ def error_stats(estimate, reference) -> dict:
 
 
 def binned_stats(x, d, edges) -> list[dict]:
-    """Median and NMAD of ``d`` in bins of ``x`` (e.g. error vs reference elevation)."""
+    """Median and NMAD of differences in classes of a variable.
+
+    Parameters
+    ----------
+    x : array_like
+        Classification variable (e.g. reference elevation).
+    d : array_like
+        Differences.
+    edges : array_like
+        Class edges.
+
+    Returns
+    -------
+    list of dict
+        One dict per class: ``lo``, ``hi``, ``n``, ``median``, ``nmad``.
+    """
     x = np.asarray(x, float)
     d = np.asarray(d, float)
     out = []
@@ -57,7 +95,17 @@ def binned_stats(x, d, edges) -> list[dict]:
 
 
 def linear_fit(x, y) -> dict:
-    """Ordinary least squares ``y = a x + b`` with standard errors."""
+    """Ordinary least-squares fit ``y = a x + b``.
+
+    Parameters
+    ----------
+    x, y : array_like
+
+    Returns
+    -------
+    dict
+        ``slope``, ``intercept``, ``slope_se``, ``r2`` and ``n``.
+    """
     x = np.asarray(x, float)
     y = np.asarray(y, float)
     ok = np.isfinite(x) & np.isfinite(y)

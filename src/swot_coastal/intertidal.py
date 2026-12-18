@@ -24,10 +24,23 @@ import numpy as np
 
 
 def emerged_cells(cell_height, cell_nmad, cell_count, water_level, k=2.0, floor=0.15):
-    """Boolean mask of cells whose median height is significantly above the water level.
+    """Cells whose median height is significantly above the water level.
 
-    The margin is ``max(floor, k * nmad / sqrt(count))`` (standard error of the median
-    approximated with NMAD), plus ``floor`` to absorb the water-level uncertainty.
+    Parameters
+    ----------
+    cell_height, cell_nmad, cell_count : array_like
+        Median, NMAD and number of PIXC points of each cell.
+    water_level : float
+        Tide level at the acquisition time, same datum as the heights.
+    k : float, optional
+        Multiple of the standard error of the median (default 2).
+    floor : float, optional
+        Minimum margin absorbing the water-level uncertainty (default 0.15 m).
+
+    Returns
+    -------
+    ndarray of bool
+        True where ``height > water_level + max(floor, k * nmad / sqrt(count))``.
     """
     se = np.asarray(cell_nmad, float) / np.sqrt(np.maximum(np.asarray(cell_count), 1))
     margin = np.maximum(floor, k * se)
@@ -35,15 +48,41 @@ def emerged_cells(cell_height, cell_nmad, cell_count, water_level, k=2.0, floor=
 
 
 def submerged_cells(cell_height, water_level, tol=0.25):
-    """Cells whose height is consistent with the water surface (|h − level| ≤ tol)."""
+    """Cells whose height is consistent with the water surface.
+
+    Parameters
+    ----------
+    cell_height : array_like
+    water_level : float
+    tol : float, optional
+        Tolerance (default 0.25 m).
+
+    Returns
+    -------
+    ndarray of bool
+        True where ``|height - water_level| <= tol``.
+    """
     return np.abs(np.asarray(cell_height, float) - water_level) <= tol
 
 
 def combine_passes(heights, emerged, min_passes=1):
-    """Median over passes of the heights where the cell was emerged.
+    """Median over passes of the heights of emerged cells.
 
-    ``heights``/``emerged``: arrays of shape (n_pass, ny, nx). Returns
-    ``(dem, n_used)``; cells with fewer than ``min_passes`` emerged passes are NaN.
+    Parameters
+    ----------
+    heights : array_like
+        Shape ``(n_pass, ny, nx)``; float32 input is kept in float32.
+    emerged : array_like of bool
+        Same shape, True where the cell emerged in the pass.
+    min_passes : int, optional
+        Cells emerged in fewer passes are set to NaN (default 1).
+
+    Returns
+    -------
+    dem : ndarray
+        Shape ``(ny, nx)``.
+    n_used : ndarray of int
+        Number of passes used per cell.
     """
     hh = np.asarray(heights)
     hh = hh if np.issubdtype(hh.dtype, np.floating) else hh.astype(float)  # keep float32 stacks light
@@ -64,18 +103,23 @@ def waterline_threshold(wet, levels):
 
     Parameters
     ----------
-    wet : array (n_obs, ...) of float/bool, 1 = water, 0 = dry, NaN = no data.
-    levels : array (n_obs,) of water levels at observation time.
+    wet : array_like
+        Shape ``(n_obs, ...)``: 1 water, 0 dry, NaN no data.
+    levels : array_like
+        Shape ``(n_obs,)``: water level at each observation time.
 
     Returns
     -------
-    dict with ``z`` (elevation estimate), ``errors`` (misclassified observations at
-    the optimum), ``n`` (valid observations), ``status`` (0 = bracketed, 1 = always
-    wet → below the lowest level, 2 = always dry → above the highest level).
+    dict
+        ``z`` (elevation estimate), ``errors`` (misclassified observations at
+        the optimum), ``n`` (valid observations) and ``status`` (0 bracketed,
+        1 always wet: below the lowest level, 2 always dry: above the highest).
 
-    For a pixel at elevation z an observation is expected wet when level > z. The
-    optimum minimises ``#(wet & level < z) + #(dry & level > z)``; z is set halfway
-    between the two consecutive sorted levels that bound the optimal split.
+    Notes
+    -----
+    An observation is expected wet when the level exceeds the pixel elevation.
+    The optimum minimises ``#(wet & level < z) + #(dry & level > z)``; ``z`` is set
+    halfway between the two consecutive sorted levels that bound the best split.
     """
     wet = np.asarray(wet, dtype=float)
     levels = np.asarray(levels, dtype=float)
@@ -114,7 +158,20 @@ def waterline_threshold(wet, levels):
 
 
 def inundation_frequency(wet):
-    """Fraction of valid observations where the pixel is water."""
+    """Fraction of valid observations where each pixel is water.
+
+    Parameters
+    ----------
+    wet : array_like
+        Shape ``(n_obs, ...)``: 1 water, 0 dry, NaN no data.
+
+    Returns
+    -------
+    freq : ndarray
+        NaN where there is no valid observation.
+    n : ndarray of int
+        Number of valid observations.
+    """
     wet = np.asarray(wet, float)
     n = np.isfinite(wet).sum(axis=0)
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -124,11 +181,27 @@ def inundation_frequency(wet):
 
 
 def calibrate_frequency(freq, z_ref, freq_all=None, min_samples=50):
-    """Isotonic (decreasing) mapping inundation frequency → elevation.
+    """Decreasing isotonic mapping from inundation frequency to elevation.
 
-    ``freq``/``z_ref`` are co-located training samples (e.g. S2 frequency vs SWOT
-    direct heights). Returns ``(model, z_all)`` where ``z_all`` applies the model to
-    ``freq_all`` (if given).
+    Parameters
+    ----------
+    freq, z_ref : array_like
+        Co-located training samples, e.g. Sentinel-2 frequency and SWOT heights.
+    freq_all : array_like, optional
+        Frequencies to which the fitted model is applied.
+    min_samples : int, optional
+        Minimum number of training samples (default 50).
+
+    Returns
+    -------
+    model : sklearn.isotonic.IsotonicRegression
+    z_all : ndarray or None
+        Model applied to ``freq_all``.
+
+    Raises
+    ------
+    ValueError
+        If fewer than ``min_samples`` valid training samples are given.
     """
     from sklearn.isotonic import IsotonicRegression
 

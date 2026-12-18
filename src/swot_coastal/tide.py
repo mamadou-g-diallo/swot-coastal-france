@@ -23,6 +23,19 @@ API = "https://services.data.shom.fr/maregraphie"
 
 
 def station_info(station_id: int, cache_dir: str | Path) -> dict:
+    """Metadata of a REFMAR station, cached as JSON.
+
+    Parameters
+    ----------
+    station_id : int
+        SHOM station identifier.
+    cache_dir : str or Path
+
+    Returns
+    -------
+    dict
+        Including ``verticalRef`` (chart-datum connection) when published.
+    """
     cache = Path(cache_dir) / f"complete_{station_id}.json"
     if not cache.exists():
         import requests
@@ -35,7 +48,23 @@ def station_info(station_id: int, cache_dir: str | Path) -> dict:
 
 
 def zh_to_ign69_offset(info: dict) -> float:
-    """Altitude (NGF-IGN69) of the chart datum: add it to ZH heights."""
+    """Altitude of the chart datum (zéro hydrographique) in NGF-IGN69.
+
+    Parameters
+    ----------
+    info : dict
+        Output of `station_info`.
+
+    Returns
+    -------
+    float
+        Value to add to chart-datum heights.
+
+    Raises
+    ------
+    ValueError
+        If the station has no IGN69 connection.
+    """
     ref = info.get("verticalRef") or {}
     if ref.get("nom_ref") != "IGN69":
         raise ValueError(f"station {info.get('name')}: no IGN69 reference")
@@ -53,7 +82,21 @@ def _month_starts(start, end):
 
 
 def fetch_month(station_id: int, month_start, cache_dir, sources=(1,)) -> pd.DataFrame:
-    """Observations of one month (UTC), cached. Columns: time, h_zh, source."""
+    """Observations of one calendar month, cached as CSV.
+
+    Parameters
+    ----------
+    station_id : int
+    month_start : str or Timestamp
+    cache_dir : str or Path
+    sources : sequence of int, optional
+        REFMAR sources (default 1, real-time 1-min data).
+
+    Returns
+    -------
+    DataFrame
+        Columns ``time`` (UTC), ``h_zh``, ``source``.
+    """
     import requests
 
     m0 = pd.Timestamp(month_start)
@@ -90,7 +133,18 @@ def fetch_month(station_id: int, month_start, cache_dir, sources=(1,)) -> pd.Dat
 
 
 def flatline_mask(values, min_run=20) -> np.ndarray:
-    """True for samples inside runs of >= ``min_run`` identical consecutive values (frozen sensor)."""
+    """Samples inside runs of identical consecutive values (frozen sensor).
+
+    Parameters
+    ----------
+    values : array_like
+    min_run : int, optional
+        Minimum run length (default 20, i.e. 20 min at 1-min sampling).
+
+    Returns
+    -------
+    ndarray of bool
+    """
     v = np.asarray(values)
     if v.size == 0:
         return np.zeros(0, bool)
@@ -101,13 +155,28 @@ def flatline_mask(values, min_run=20) -> np.ndarray:
 
 
 def clean(df: pd.DataFrame, spike=0.3, window=11, flat_run=20, burst=1.0, range_pad=1.0) -> pd.DataFrame:
-    """Remove duplicated stamps, frozen-sensor plateaus and spikes.
+    """Remove the defects of a tide-gauge series.
 
-    * values more than ``range_pad`` m outside the 0.1-99.9 % quantiles of the series;
-    * plateaus: >= ``flat_run`` identical consecutive values (20 min at 1-min sampling; a real
-      tide never stays constant to the millimetre that long);
-    * spikes: more than ``spike`` m from a rolling median over ``window`` minutes;
-    * bursts: more than ``burst`` m from a centred 61-min rolling median.
+    Parameters
+    ----------
+    df : DataFrame
+        Columns ``time`` and ``h_zh`` (chart datum).
+    spike : float, optional
+        Maximum departure from a rolling median of ``window`` samples (m).
+    window : int, optional
+        Rolling window in samples (default 11).
+    flat_run : int, optional
+        Run length of a frozen plateau (default 20).
+    burst : float, optional
+        Maximum departure from a 61-min rolling median (m).
+    range_pad : float, optional
+        Margin around the 0.1-99.9 % quantiles of the series (m).
+
+    Returns
+    -------
+    DataFrame
+        Sorted, without duplicated stamps, plateaus, spikes, bursts and
+        isolated samples.
     """
     if df.empty:
         return df
@@ -135,7 +204,22 @@ def clean(df: pd.DataFrame, spike=0.3, window=11, flat_run=20, burst=1.0, range_
 
 
 def load_series(station_id: int, start, end, cache_dir, sources=(1,), progress=None) -> pd.DataFrame:
-    """Cleaned series in NGF-IGN69 between ``start`` and ``end`` (columns time, h_ign69)."""
+    """Cleaned series of a station in NGF-IGN69.
+
+    Parameters
+    ----------
+    station_id : int
+    start, end : str or Timestamp
+    cache_dir : str or Path
+    sources : sequence of int, optional
+    progress : callable, optional
+        Called as ``progress(i, n)`` after each month.
+
+    Returns
+    -------
+    DataFrame
+        Columns ``time`` and ``h_ign69``.
+    """
     info = station_info(station_id, cache_dir)
     off = zh_to_ign69_offset(info)
     months = _month_starts(start, end)
@@ -152,7 +236,21 @@ def load_series(station_id: int, start, end, cache_dir, sources=(1,), progress=N
 
 
 def level_at(series: pd.DataFrame, times, max_gap="15min") -> np.ndarray:
-    """Linear interpolation of the water level at ``times``; NaN across gaps > ``max_gap``."""
+    """Water level interpolated at given times.
+
+    Parameters
+    ----------
+    series : DataFrame
+        Columns ``time`` and ``h_ign69``.
+    times : array_like of datetime
+    max_gap : str, optional
+        Largest gap bridged by the linear interpolation (default 15 min).
+
+    Returns
+    -------
+    ndarray
+        NaN across larger gaps and outside the series.
+    """
     t = pd.to_datetime(series["time"]).to_numpy().astype("datetime64[ns]").astype(np.int64)
     h = series["h_ign69"].to_numpy(dtype=float)
     q = pd.to_datetime(np.atleast_1d(times)).to_numpy().astype("datetime64[ns]").astype(np.int64)
@@ -166,7 +264,21 @@ def level_at(series: pd.DataFrame, times, max_gap="15min") -> np.ndarray:
 
 
 def tide_phase(series: pd.DataFrame, time, window="7h") -> dict:
-    """Rising/falling state and position of ``time`` between local low and high water."""
+    """Tidal state at a given time.
+
+    Parameters
+    ----------
+    series : DataFrame
+    time : datetime
+    window : str, optional
+        Half-width of the window searched for low and high water (default 7 h).
+
+    Returns
+    -------
+    dict
+        ``rising`` (bool), ``lw`` and ``hw`` (local low and high water, m) and
+        ``fraction`` (position of the level between them, 0 to 1).
+    """
     t0 = pd.Timestamp(time)
     w = series[(series["time"] >= t0 - pd.Timedelta(window)) & (series["time"] <= t0 + pd.Timedelta(window))]
     if len(w) < 10:

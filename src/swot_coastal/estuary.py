@@ -9,7 +9,20 @@ from .stats import linear_fit
 
 
 def centerline(coords_lonlat, crs="EPSG:2154"):
-    """Shapely LineString of the channel axis, projected to ``crs`` (metres)."""
+    """Channel axis as a projected line.
+
+    Parameters
+    ----------
+    coords_lonlat : sequence of (lon, lat)
+        Vertices from the mouth upstream.
+    crs : str, optional
+        Target projected CRS (default Lambert-93).
+
+    Returns
+    -------
+    shapely.LineString
+        Axis in metres.
+    """
     from pyproj import Transformer
     from shapely.geometry import LineString
 
@@ -19,7 +32,20 @@ def centerline(coords_lonlat, crs="EPSG:2154"):
 
 
 def along_channel(line, x, y):
-    """Curvilinear abscissa ``s`` (m, from the line start) and distance ``n`` to the axis."""
+    """Curvilinear abscissa and distance to the axis.
+
+    Parameters
+    ----------
+    line : shapely.LineString
+        Channel axis (see `centerline`).
+    x, y : array_like
+        Projected coordinates of the points (m).
+
+    Returns
+    -------
+    s, n : ndarray
+        Distance along the axis from its start, and distance to the axis (m).
+    """
     from shapely import distance, line_locate_point, points
 
     p = points(np.asarray(x), np.asarray(y))
@@ -29,7 +55,26 @@ def along_channel(line, x, y):
 
 
 def profile(s, h, bin_km=2.0, min_count=5, s_max=None):
-    """Binned along-channel profile: median, NMAD and count of ``h`` per ``bin_km``."""
+    """Binned along-channel profile.
+
+    Parameters
+    ----------
+    s : array_like
+        Abscissa along the channel (m).
+    h : array_like
+        Water-surface elevations (m).
+    bin_km : float, optional
+        Bin length (default 2 km).
+    min_count : int, optional
+        Minimum number of pixels per bin (default 5).
+    s_max : float, optional
+        Upstream limit (km).
+
+    Returns
+    -------
+    DataFrame
+        Columns ``s_km``, ``h_median``, ``h_nmad``, ``n``.
+    """
     s = np.asarray(s, float) / 1000.0
     h = np.asarray(h, float)
     ok = np.isfinite(s) & np.isfinite(h)
@@ -48,10 +93,24 @@ def profile(s, h, bin_km=2.0, min_count=5, s_max=None):
 
 
 def slope(profile_df, s_min=None, s_max=None, robust=False, column="h_median") -> dict:
-    """Water-surface slope (cm/km) of a profile between ``s_min`` and ``s_max`` (km).
+    """Water-surface slope of a profile.
 
-    ``robust=True`` uses the Theil-Sen estimator (median of pairwise slopes), insensitive to a
-    few aberrant bins; the standard error is then derived from its 95 % confidence interval.
+    Parameters
+    ----------
+    profile_df : DataFrame
+        Output of `profile`.
+    s_min, s_max : float, optional
+        Reach limits (km).
+    robust : bool, optional
+        Theil-Sen estimator (median of pairwise slopes) instead of least squares;
+        its standard error is derived from the 95 % interval.
+    column : str, optional
+        Elevation column (default ``"h_median"``).
+
+    Returns
+    -------
+    dict
+        ``slope_cm_per_km``, ``slope_se_cm_per_km``, ``r2`` and ``n_bins``.
     """
     p = profile_df.dropna(subset=[column])
     if s_min is not None:

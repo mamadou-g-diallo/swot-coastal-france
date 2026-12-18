@@ -30,7 +30,20 @@ REJECT_WORDS = ("bad", "degraded", "missing", "large_karin_gap", "refloc")
 
 
 def flag_table(attrs: dict | None, default: dict | None = None) -> dict:
-    """Return ``{bit_name: mask}`` from CF attributes (or ``default``)."""
+    """Bit table of a flag variable.
+
+    Parameters
+    ----------
+    attrs : dict or None
+        CF attributes with ``flag_meanings`` and ``flag_masks``.
+    default : dict, optional
+        Table returned when ``attrs`` lacks them.
+
+    Returns
+    -------
+    dict
+        Bit name to mask.
+    """
     if attrs and "flag_meanings" in attrs and ("flag_masks" in attrs or "flag_values" in attrs):
         names = attrs["flag_meanings"]
         names = names.split() if isinstance(names, str) else " ".join(names).split()
@@ -41,7 +54,22 @@ def flag_table(attrs: dict | None, default: dict | None = None) -> dict:
 
 
 def reject_mask_bits(table: dict, extra=(), words=REJECT_WORDS) -> int:
-    """OR of the bits whose name contains one of ``words`` (plus ``extra`` names)."""
+    """OR of the bits that reject a sample.
+
+    Parameters
+    ----------
+    table : dict
+        Output of `flag_table`.
+    extra : sequence of str, optional
+        Additional bit names to reject.
+    words : sequence of str, optional
+        Name fragments that reject a bit (default: bad, degraded, missing,
+        large_karin_gap, refloc).
+
+    Returns
+    -------
+    int
+    """
     m = 0
     for name, bit in table.items():
         if any(w in name for w in words) or name in extra:
@@ -50,7 +78,20 @@ def reject_mask_bits(table: dict, extra=(), words=REJECT_WORDS) -> int:
 
 
 def good(qual, table: dict, extra=(), words=REJECT_WORDS) -> np.ndarray:
-    """Boolean array: True where no rejecting bit is set."""
+    """Samples without any rejecting bit.
+
+    Parameters
+    ----------
+    qual : array_like of int
+        Flag values.
+    table : dict
+    extra, words : optional
+        See `reject_mask_bits`.
+
+    Returns
+    -------
+    ndarray of bool
+    """
     bits = reject_mask_bits(table, extra=extra, words=words)
     q = np.asarray(qual)
     q = np.where(np.isfinite(q), q, 2**32 - 1) if np.issubdtype(q.dtype, np.floating) else q
@@ -58,7 +99,18 @@ def good(qual, table: dict, extra=(), words=REJECT_WORDS) -> np.ndarray:
 
 
 def describe(qual, table: dict) -> dict:
-    """Fraction of samples with each bit set (for quality reports)."""
+    """Fraction of samples with each bit set, for quality reports.
+
+    Parameters
+    ----------
+    qual : array_like of int
+    table : dict
+
+    Returns
+    -------
+    dict
+        Bit name to fraction.
+    """
     q = np.asarray(qual).astype(np.uint64)
     n = max(q.size, 1)
     return {name: float(((q & np.uint64(bit)) != 0).sum() / n) for name, bit in table.items()}

@@ -36,7 +36,19 @@ SWOT_EPOCH = np.datetime64("2000-01-01T00:00:00")
 
 
 def to_frame(data: dict) -> pd.DataFrame:
-    """Turn the arrays returned by ``opendap.subset_pixc`` into a DataFrame."""
+    """Turn the arrays of `opendap.subset_pixc` into a DataFrame.
+
+    Parameters
+    ----------
+    data : dict
+        Variable name to 1-D array.
+
+    Returns
+    -------
+    DataFrame
+        One row per point; a ``time`` column is added from ``illumination_time``
+        (seconds since 2000-01-01).
+    """
     df = pd.DataFrame({k: np.asarray(v) for k, v in data.items()})
     if "illumination_time" in df:
         t = df["illumination_time"].to_numpy()
@@ -45,7 +57,22 @@ def to_frame(data: dict) -> pd.DataFrame:
 
 
 def corrected_height(df: pd.DataFrame) -> np.ndarray:
-    """Ellipsoidal height corrected for solid-earth, load and pole tides (crust-fixed)."""
+    """Ellipsoidal height referred to the crust.
+
+    The solid-earth, load (FES) and pole tides are reported but not applied in
+    the PIXC; they are removed so that heights are comparable with tide gauges
+    and land DTMs.
+
+    Parameters
+    ----------
+    df : DataFrame
+        PIXC points with ``height`` and, when present, the tide columns.
+
+    Returns
+    -------
+    ndarray
+        ``height - solid_earth_tide - load_tide_fes - pole_tide`` (m).
+    """
     h = df["height"].to_numpy(dtype=float)
     for c in ("solid_earth_tide", "load_tide_fes", "pole_tide"):
         if c in df:
@@ -54,12 +81,23 @@ def corrected_height(df: pd.DataFrame) -> np.ndarray:
 
 
 def height_uncertainty(df: pd.DataFrame) -> np.ndarray:
-    """Per-pixel 1-sigma height uncertainty (m) from the interferometric phase noise.
+    """Random height uncertainty of each PIXC pixel.
 
-    ``sigma_h = |dheight_dphase| x phase_noise_std`` (PIXC product description: phase noise
-    standard deviation in radians, sensitivity of the height to the phase in m/rad). It is the
-    random (thermal + decorrelation) part only: it ignores layover, classification and
-    systematic (roll, baseline, troposphere) errors. NaN when either variable is missing.
+    Parameters
+    ----------
+    df : DataFrame
+        PIXC points with ``dheight_dphase`` (m/rad) and ``phase_noise_std`` (rad).
+
+    Returns
+    -------
+    ndarray
+        ``|dheight_dphase| * phase_noise_std`` (m, 1 sigma); NaN if either
+        variable is missing.
+
+    Notes
+    -----
+    Only the thermal and decorrelation noise is represented; layover,
+    classification and systematic errors (roll, baseline, troposphere) are not.
     """
     if "dheight_dphase" not in df or "phase_noise_std" not in df:
         return np.full(len(df), np.nan)
@@ -71,11 +109,26 @@ def quality_mask(df: pd.DataFrame, attrs: dict | None = None, *, classes=None,
                  max_phase_noise=None, reject_bright_land=False, min_sig0=None) -> np.ndarray:
     """Combined quality filter for PIXC points.
 
-    * geolocation quality: reject degraded / bad / missing-correction bits;
-    * classification restricted to ``classes`` (default: all but dark water);
-    * cross-track distance in [10, 60] km: the near-nadir band has very poor height
-      precision and the far swath edge is noisier;
-    * optional thresholds on phase noise, sigma0, and the bright-land flag.
+    Parameters
+    ----------
+    df : DataFrame
+        PIXC points.
+    attrs : dict, optional
+        Variable attributes of the granule, used to decode ``geolocation_qual``
+        by bit name; a default table is used otherwise.
+    classes : sequence of int, optional
+        Classes kept (default: all but dark water, class 5).
+    min_cross_track, max_cross_track : float, optional
+        Window on ``|cross_track|`` in metres (default 10-60 km).
+    max_phase_noise, min_sig0 : float, optional
+        Optional thresholds.
+    reject_bright_land : bool, optional
+        Drop points flagged by ``bright_land_flag``.
+
+    Returns
+    -------
+    ndarray of bool
+        True for the points kept.
     """
     attrs = attrs or {}
     m = np.isfinite(df["height"].to_numpy(dtype=float))
@@ -98,6 +151,17 @@ def quality_mask(df: pd.DataFrame, attrs: dict | None = None, *, classes=None,
 
 
 def acquisition_time(df: pd.DataFrame) -> np.datetime64:
-    """Median illumination time of the points (one value per pass over a site)."""
+    """Median illumination time of the points of one pass.
+
+    Parameters
+    ----------
+    df : DataFrame
+        Output of `to_frame`.
+
+    Returns
+    -------
+    numpy.datetime64
+        NaT if the frame is empty.
+    """
     t = df["time"].to_numpy()
     return t[len(t) // 2] if len(t) else np.datetime64("NaT")

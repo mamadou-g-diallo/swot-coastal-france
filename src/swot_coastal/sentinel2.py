@@ -23,6 +23,23 @@ VALID_SCL = (2, 4, 5, 6, 7)  # dark area, vegetation, bare soil, water, unclassi
 
 
 def search(bbox, start, end, max_cloud=60, collection=COLLECTION):
+    """Sentinel-2 L2A items over a box from the Earth Search STAC catalogue.
+
+    Parameters
+    ----------
+    bbox : sequence of float
+        ``(lon_min, lat_min, lon_max, lat_max)``.
+    start, end : str
+        ISO dates.
+    max_cloud : float, optional
+        Maximum scene cloud cover in percent (default 60).
+    collection : str, optional
+
+    Returns
+    -------
+    list of pystac.Item
+        Sorted by date.
+    """
     from pystac_client import Client
 
     c = Client.open(EARTH_SEARCH)
@@ -52,6 +69,20 @@ def _read(href, grid: Grid, resampling):
 
 
 def otsu(values, bounds=(-0.15, 0.25)):
+    """Otsu threshold of a set of index values, bounded.
+
+    Parameters
+    ----------
+    values : array_like
+        NDWI values; non-finite values are ignored.
+    bounds : tuple of float, optional
+        Clipping interval of the threshold (default -0.15 to 0.25).
+
+    Returns
+    -------
+    float
+        0 if fewer than 100 valid values.
+    """
     from skimage.filters import threshold_otsu
 
     v = values[np.isfinite(values)]
@@ -62,7 +93,23 @@ def otsu(values, bounds=(-0.15, 0.25)):
 
 
 def scene_mask(item, grid: Grid, offset=None):
-    """Return ``(mask, ndwi, threshold, valid_fraction)`` for one STAC item."""
+    """NDWI water mask of one scene on a grid.
+
+    Parameters
+    ----------
+    item : pystac.Item
+    grid : Grid
+    offset : float, optional
+        Reflectance offset (see `item_offset`).
+
+    Returns
+    -------
+    mask : ndarray
+        1 water, 0 dry, NaN cloud, shadow or no data.
+    ndwi : ndarray
+    threshold : float
+    valid_fraction : float
+    """
     g, nod = _read(_asset_href(item, "green", "B03"), grid, "bilinear")
     n, _ = _read(_asset_href(item, "nir", "B08"), grid, "bilinear")
     scl, _ = _read(_asset_href(item, "scl", "SCL"), grid, "nearest")
@@ -82,7 +129,19 @@ def scene_mask(item, grid: Grid, offset=None):
 
 
 def item_offset(item) -> float:
-    """Reflectance offset: Collection-1 and baseline ≥ 04.00 products carry a −0.1 BOA offset."""
+    """Reflectance offset of a scene.
+
+    Collection-1 products and processing baselines 04.00 and later carry a
+    -0.1 offset on the bottom-of-atmosphere reflectances.
+
+    Parameters
+    ----------
+    item : pystac.Item
+
+    Returns
+    -------
+    float
+    """
     for name in ("green", "B03"):
         a = item.assets.get(name)
         if a is not None:
@@ -97,7 +156,19 @@ def item_offset(item) -> float:
 
 
 def cache_scene(item, grid: Grid, out_dir):
-    """Compute and cache the mask of one scene; returns the ``.npz`` path or None (no data)."""
+    """Compute and cache the water mask of one scene.
+
+    Parameters
+    ----------
+    item : pystac.Item
+    grid : Grid
+    out_dir : str or Path
+
+    Returns
+    -------
+    Path
+        ``<out_dir>/<item id>.npz`` with the mask, NDWI, threshold and date.
+    """
     out = Path(out_dir) / f"{item.id}.npz"
     if out.exists():
         return out
@@ -111,9 +182,20 @@ def cache_scene(item, grid: Grid, out_dir):
 
 
 def read_reflectance(item, grid: Grid, bands=("blue", "green", "red", "nir")) -> dict:
-    """Bottom-of-atmosphere reflectances (offset applied) of ``bands`` on ``grid``.
+    """Bottom-of-atmosphere reflectances of a scene on a grid.
 
-    Pixels outside the valid scene classification (clouds, shadows, no data) are NaN.
+    Parameters
+    ----------
+    item : pystac.Item
+    grid : Grid
+    bands : sequence of str, optional
+        Common band names (default blue, green, red, nir).
+
+    Returns
+    -------
+    dict
+        Band name to float32 array, offset applied; NaN outside the valid
+        scene classes (clouds, shadows, no data).
     """
     off = item_offset(item)
     scl, _ = _read(_asset_href(item, "scl", "SCL"), grid, "nearest")

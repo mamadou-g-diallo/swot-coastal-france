@@ -19,6 +19,18 @@ RAF20_URL = "https://cdn.proj.org/fr_ign_RAF20.tif"
 
 
 def download_raf20(path: str | Path) -> Path:
+    """Download the IGN RAF20 grid as GeoTIFF if it is not cached.
+
+    Parameters
+    ----------
+    path : str or Path
+        Target file.
+
+    Returns
+    -------
+    Path
+        The cached file.
+    """
     path = Path(path)
     if not path.exists():
         import requests
@@ -31,7 +43,18 @@ def download_raf20(path: str | Path) -> Path:
 
 
 class GeoidGrid:
-    """Bilinear interpolator over a geographic geoid/quasi-geoid GeoTIFF."""
+    """Bilinear interpolator of a geoid or quasi-geoid grid (e.g. RAF20).
+
+    Parameters
+    ----------
+    path : str or Path
+        GeoTIFF in geographic coordinates holding the geoid height (m).
+
+    Notes
+    -----
+    Instances are callable: ``grid(lon, lat)`` returns the interpolated height,
+    NaN outside the grid.
+    """
 
     def __init__(self, path: str | Path):
         import rasterio
@@ -56,12 +79,38 @@ class GeoidGrid:
 
 
 def ellipsoid_to_ign69(h, lon, lat, grid: GeoidGrid) -> np.ndarray:
-    """Convert ellipsoidal heights to NGF-IGN69 altitudes with RAF20."""
+    """Convert ellipsoidal heights to NGF-IGN69 altitudes.
+
+    Parameters
+    ----------
+    h : array_like
+        Heights above the GRS80/WGS84 ellipsoid (m).
+    lon, lat : array_like
+        Geographic coordinates (degrees).
+    grid : GeoidGrid
+        RAF20 grid.
+
+    Returns
+    -------
+    ndarray
+        ``h - N_RAF20(lon, lat)`` (m).
+    """
     return np.asarray(h, dtype=float) - grid(lon, lat)
 
 
 def to_lambert93(lon, lat):
-    """Project geographic coordinates to RGF93 / Lambert-93 (EPSG:2154)."""
+    """Project geographic coordinates to RGF93 / Lambert-93 (EPSG:2154).
+
+    Parameters
+    ----------
+    lon, lat : array_like
+        Longitude and latitude (degrees, WGS84).
+
+    Returns
+    -------
+    x, y : ndarray
+        Easting and northing (m).
+    """
     from pyproj import Transformer
 
     tr = Transformer.from_crs(4326, 2154, always_xy=True)

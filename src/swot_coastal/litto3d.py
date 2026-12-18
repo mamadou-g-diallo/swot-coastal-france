@@ -31,6 +31,18 @@ PRODUCTS = {
 
 
 def list_packages(product: str) -> list[str]:
+    """Names of the downloadable packages of a Litto3D product.
+
+    Parameters
+    ----------
+    product : str
+        Key of `PRODUCTS` (e.g. ``"naq2020"``) or a SHOM package-group name.
+
+    Returns
+    -------
+    list of str
+        Package names ``XXXX_YYYY`` (upper-left corner in km, Lambert-93).
+    """
     import requests
 
     r = requests.get(f"{SERVICE}/{PRODUCTS.get(product, product)}", timeout=120)
@@ -39,13 +51,38 @@ def list_packages(product: str) -> list[str]:
 
 
 def package_bounds(name: str) -> tuple[float, float, float, float]:
-    """Lambert-93 bounds (xmin, ymin, xmax, ymax) in metres of a ``XXXX_YYYY`` package."""
+    """Lambert-93 bounds of a package.
+
+    Parameters
+    ----------
+    name : str
+        ``XXXX_YYYY`` package name.
+
+    Returns
+    -------
+    tuple of float
+        ``(xmin, ymin, xmax, ymax)`` in metres; a package covers 5 km x 5 km.
+    """
     x, y = (int(v) * 1000 for v in name.split("_"))
     return (x, y - 5000, x + 5000, y)
 
 
 def select_packages(names, mask_grid: Grid, mask: np.ndarray) -> list[str]:
-    """Packages that contain at least one ``True`` cell of ``mask`` (cell centres)."""
+    """Packages that contain at least one selected cell.
+
+    Parameters
+    ----------
+    names : iterable of str
+        Candidate package names.
+    mask_grid : Grid
+        Grid of the selection mask.
+    mask : ndarray of bool
+        Cells to cover (tested at their centres).
+
+    Returns
+    -------
+    list of str
+    """
     X, Y = mask_grid.centers()
     xs, ys = X[mask], Y[mask]
     out = []
@@ -65,7 +102,26 @@ def _md5(path, chunk=1 << 22):
 
 
 def download_package(product: str, name: str, out_dir) -> Path:
-    """Download one package (resumable with HTTP Range, checked against the published MD5)."""
+    """Download one package, resuming partial files.
+
+    Parameters
+    ----------
+    product : str
+        See `list_packages`.
+    name : str
+        Package name.
+    out_dir : str or Path
+
+    Returns
+    -------
+    Path
+        The 7z archive, checked against the published size and MD5.
+
+    Raises
+    ------
+    RuntimeError
+        After five failed attempts.
+    """
     import requests
 
     base = f"{SERVICE}/{PRODUCTS.get(product, product)}/prepackage/{name}"
@@ -89,7 +145,18 @@ def download_package(product: str, name: str, out_dir) -> Path:
 
 
 def extract_dtm(archive, out_dir) -> list[Path]:
-    """Extract the 1-m DTM ASCII grids of a package with the ``7z`` command."""
+    """Extract the 1-m DTM ASCII grids of a package with the ``7z`` command.
+
+    Parameters
+    ----------
+    archive : str or Path
+    out_dir : str or Path
+
+    Returns
+    -------
+    list of Path
+        Extracted ``*_MNT_*.asc`` files (1-km sub-tiles).
+    """
     out_dir = Path(out_dir)
     subprocess.run(["7z", "x", "-y", "-bd", f"-o{out_dir}", str(archive), "*/MNT1m/*.asc", "-r"],
                    check=True, stdout=subprocess.DEVNULL)
@@ -97,10 +164,23 @@ def extract_dtm(archive, out_dir) -> list[Path]:
 
 
 def aggregate_into(asc_files, grid: Grid, mean, std, count, min_valid=0.5):
-    """Aggregate 1-m ASCII DTM tiles into ``grid`` (mean, std of the 1-m values per cell), in place.
+    """Aggregate 1-m DTM tiles onto a coarser grid, in place.
 
-    The sub-tiles are aligned on whole metres, so each ``grid.res``-metre cell gathers the
+    The sub-tiles are aligned on whole metres, so each cell gathers the
     ``res x res`` one-metre pixels whose centres fall inside it.
+
+    Parameters
+    ----------
+    asc_files : iterable of Path
+        ESRI ASCII grids of 1 m.
+    grid : Grid
+        Target grid (integer resolution in metres).
+    mean, std : ndarray
+        Output arrays of shape ``grid.shape``, updated where a tile has data.
+    count : ndarray of int
+        Number of tiles that wrote each cell, incremented.
+    min_valid : float, optional
+        Minimum fraction of valid 1-m pixels in a cell (default 0.5).
     """
     import rasterio
 

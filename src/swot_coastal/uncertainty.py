@@ -23,11 +23,25 @@ GAUSS_WITHIN = {1: 0.6827, 2: 0.9545, 3: 0.9973}
 
 
 def sigma_of_median(var_mean, n):
-    """1-sigma of the median of ``n`` independent samples of mean variance ``var_mean``.
+    """Standard deviation of the median of independent samples.
 
-    The median of Gaussian samples has an asymptotic efficiency of 2/pi with respect to the
-    mean, hence ``sqrt(pi / 2) * sqrt(var_mean / n)``. Samples are assumed independent, which
-    is optimistic when PIXC pixels are spatially correlated (see the calibration factor).
+    Parameters
+    ----------
+    var_mean : array_like
+        Mean variance of the samples (m^2).
+    n : array_like
+        Number of samples.
+
+    Returns
+    -------
+    ndarray
+        ``sqrt(pi / 2 * var_mean / n)``; NaN where ``n`` is 0.
+
+    Notes
+    -----
+    The median of Gaussian samples has an asymptotic efficiency of 2/pi with
+    respect to the mean. PIXC pixels are spatially correlated, so this value is
+    optimistic; see `fit_scale_floor`.
     """
     var_mean = np.asarray(var_mean, float)
     n = np.asarray(n, float)
@@ -37,7 +51,23 @@ def sigma_of_median(var_mean, n):
 
 
 def zscore_stats(err, sigma, bias=0.0) -> dict:
-    """Statistics of normalised errors ``(err - bias) / sigma`` (finite, sigma > 0 only)."""
+    """Statistics of normalised errors.
+
+    Parameters
+    ----------
+    err : array_like
+        Errors.
+    sigma : array_like
+        Predicted standard deviations; non-positive values are ignored.
+    bias : float, optional
+        Removed from the errors before normalising.
+
+    Returns
+    -------
+    dict
+        ``n``, ``nmad_z``, ``std_z`` and the fractions within 1, 2 and 3 sigma
+        with their Gaussian expectations.
+    """
     err = np.asarray(err, float)
     sigma = np.asarray(sigma, float)
     ok = np.isfinite(err) & np.isfinite(sigma) & (sigma > 0)
@@ -51,7 +81,22 @@ def zscore_stats(err, sigma, bias=0.0) -> dict:
 
 
 def calibration_table(err, sigma, edges, bias=0.0) -> list[dict]:
-    """Observed spread of ``err`` in classes of predicted ``sigma`` (reliability diagram)."""
+    """Observed spread of errors in classes of predicted sigma.
+
+    Parameters
+    ----------
+    err, sigma : array_like
+    edges : array_like
+        Class edges of ``sigma``.
+    bias : float, optional
+        Removed from the errors.
+
+    Returns
+    -------
+    list of dict
+        Per class: bounds, ``n``, median and RMS of the predicted sigma,
+        observed NMAD, RMSE and median.
+    """
     err = np.asarray(err, float) - bias
     sigma = np.asarray(sigma, float)
     ok = np.isfinite(err) & np.isfinite(sigma)
@@ -69,7 +114,20 @@ def calibration_table(err, sigma, edges, bias=0.0) -> list[dict]:
 
 
 def fit_scale_floor(sigma_pred, sigma_obs, weights=None) -> dict:
-    """Least-squares fit of ``sigma_obs**2 = (a sigma_pred)**2 + b**2`` (``a, b >= 0``)."""
+    """Fit ``sigma_obs**2 = (a * sigma_pred)**2 + b**2`` with ``a, b >= 0``.
+
+    Parameters
+    ----------
+    sigma_pred, sigma_obs : array_like
+        Predicted and observed spread, one value per class.
+    weights : array_like, optional
+        Class weights, e.g. the number of samples.
+
+    Returns
+    -------
+    dict
+        ``scale`` (a), ``floor`` (b) and ``n_classes``.
+    """
     sp = np.asarray(sigma_pred, float)
     so = np.asarray(sigma_obs, float)
     w = np.ones_like(sp) if weights is None else np.asarray(weights, float)
@@ -83,7 +141,19 @@ def fit_scale_floor(sigma_pred, sigma_obs, weights=None) -> dict:
 
 
 def weighted_median(values, weights, axis=0):
-    """Weighted median along ``axis`` ignoring NaN values (or NaN weights)."""
+    """Weighted median along an axis.
+
+    Parameters
+    ----------
+    values, weights : array_like
+        Same shape; NaN values or weights are ignored.
+    axis : int, optional
+
+    Returns
+    -------
+    ndarray
+        NaN where no valid value remains.
+    """
     v = np.moveaxis(np.asarray(values, float), axis, -1)
     w = np.moveaxis(np.asarray(weights, float), axis, -1)
     w = np.where(np.isfinite(v) & np.isfinite(w), w, 0.0)
