@@ -136,7 +136,76 @@ plus le coefficient $r$ de Pearson et les erreurs ventilées par classe d'altitu
 la cellule et par distance à la trace. Comme les erreurs ont des queues lourdes (berges de chenaux,
 digues, prés salés), la médiane et la NMAD décrivent le cas typique, et le RMSE les cas extrêmes.
 
-## 7. Références
+## 7. Extensions : incertitudes, filtrage, seconde référence, suivi temporel, bathymétrie
+
+Modules `uncertainty`, `litto3d`, `bathymetry` ; scripts `13` à `16`.
+
+**(16) Incertitude d'un pixel PIXC** (document produit PIXC). Bruit de phase interférométrique propagé
+en hauteur :
+
+$$\sigma_h = \left|\frac{\partial h}{\partial \phi}\right| \sigma_\phi
+\qquad(\texttt{dheight\_dphase} \times \texttt{phase\_noise\_std})$$
+
+**(17) Incertitude de la médiane d'une cellule.** Pour $n$ pixels supposés indépendants, avec
+l'efficacité asymptotique $2/\pi$ de la médiane gaussienne :
+
+$$\sigma_c = \sqrt{\frac{\pi}{2}}\sqrt{\frac{\overline{\sigma_h^2}}{n}}$$
+
+Pour le Raster, $\sigma_h$ est remplacé par `wse_uncert`.
+
+**(18) Calibration de l'incertitude.** Le biais médian (référentiel) est retiré, puis les erreurs sont
+regroupées par classe de $\sigma$ prédit. On ajuste ensuite, par moindres carrés positifs pondérés par
+l'effectif des classes :
+
+$$\sigma_\text{obs}^2 = (a\,\sigma)^2 + b^2$$
+
+Le facteur $a$ corrige l'échelle du bruit prédit. Le plancher $b$ regroupe les erreurs que la
+prédiction ignore : géolocalisation, classification, relief interne, repliement, corrélations spatiales.
+On contrôle le résultat avec les erreurs normalisées $z = e/\sigma$, dont la répartition attendue est de
+68, 95 et 99,7 % à moins de 1, 2 et 3.
+
+**(19) Incertitude du MNT multi-passages.** Le plancher est supposé systématique pour une cellule donnée
+(il ne se moyenne pas). Pour $k$ passages :
+
+$$\sigma_\text{MNT} = \sqrt{\frac{\pi}{2}\,\frac{\overline{(a\sigma)^2}}{k} + b^2}$$
+
+Si le plancher était au contraire indépendant d'un passage à l'autre, il entrerait dans la moyenne. Les
+deux hypothèses sont testées.
+
+**(20) Variante filtrée du MNT.** Règle fixe, identique pour tous les sites : un passage $p$ n'est retenu
+pour la cellule $c$ que si $\sigma_{c,p} \le 0{,}3$ m. La cellule n'est gardée que si la fraction d'eau
+de la classification PIXC, prise en médiane sur ses passages émergés, est d'au moins 0,5 (vase humide,
+brillante en bande Ka).
+
+**(21) Référence consensus.** On ne garde que les cellules où les deux levés LiDAR concordent :
+
+$$|Z_\text{LiDAR HD} - Z_\text{Litto3D}| < 0{,}5 \text{ m},\qquad
+Z_\text{réf} = \tfrac12(Z_\text{LiDAR HD} + Z_\text{Litto3D})$$
+
+Ce critère élimine l'eau au moment de l'un des vols et les changements survenus entre les levés.
+
+**(22) Changement entre deux périodes.** Avec $D = Z_2 - Z_1$, on calcule
+$\sigma_D = \sqrt{\sigma_1^2 + \sigma_2^2}$ à partir de la seule partie aléatoire ($a\sigma$) : le
+plancher, systématique, s'annule dans la différence. Une cellule change significativement si
+$|D| > z_{95}\,\sigma_D$. Le seuil $z_{95}$ est le 95e centile de $|D|/\sigma_D$ obtenu en comparant deux
+moitiés tirées au hasard dans une même période (test nul, 20 tirages). Le changement médian du domaine
+est donné avec un intervalle de confiance par bootstrap de blocs de 1 km.
+
+**(23) Bathymétrie Sentinel-2 calibrée par SWOT.** On utilise deux indices log-ratio : bleu/vert
+(Stumpf et al., 2003) et vert/rouge (Caballero et Stumpf, 2020, pour les eaux turbides peu profondes),
+avec $n = 1000$ :
+
+$$p = \frac{\ln(n R_{b_1})}{\ln(n R_{b_2})},\qquad d = m_1 p - m_0$$
+
+Les profondeurs de calibration viennent de SWOT seul. Sur une scène proche de la pleine mer, de niveau
+$\eta$, la profondeur d'une cellule submergée de l'estran vaut $d = \eta - Z_\text{SWOT}$ (MNT filtré,
+$d \ge 0{,}3$ m). Les coefficients $m_1$ et $m_0$ sont ajustés par Theil–Sen. L'indice retenu est celui
+qui corrèle le mieux avec ces profondeurs SWOT, sans recours à un levé. L'altitude estimée,
+$Z = \eta - d$, est validée contre Litto3D dans la zone subtidale que SWOT ne voit pas. La même méthode
+est appliquée avec une calibration sur Litto3D, qui sert de référence pour séparer la limite optique de
+celle de la calibration.
+
+## 8. Références
 
 1. Fu, L.-L., Pavelsky, T., Cretaux, J.-F., Morrow, R., Farrar, J. T., Vaze, P., et al. (2024). The Surface
    Water and Ocean Topography Mission: A breakthrough in radar remote sensing of the ocean and land surface
@@ -174,3 +243,11 @@ digues, prés salés), la médiane et la NMAD décrivent le cas typique, et le R
 14. JPL / CNES. *SWOT Product Description: Level 2 KaRIn High Rate Water Mask Pixel Cloud Product
     (L2_HR_PIXC)*, JPL D-56411. PO.DAAC.
 15. JPL / CNES. *SWOT Product Description: Level 2 KaRIn High Rate Raster Product (L2_HR_Raster)*. PO.DAAC.
+16. Stumpf, R. P., Holderied, K., & Sinclair, M. (2003). Determination of water depth with high-resolution
+    satellite imagery over variable bottom types. *Limnology and Oceanography*, 48(1, part 2), 547–556.
+    https://doi.org/10.4319/lo.2003.48.1_part_2.0547
+17. Caballero, I., & Stumpf, R. P. (2020). Towards routine mapping of shallow bathymetry in environments
+    with variable turbidity: contribution of Sentinel-2A/B satellites mission. *Remote Sensing*, 12(3),
+    451. https://doi.org/10.3390/rs12030451
+18. SHOM, IGN (2022). Litto3D® Nouvelle-Aquitaine 2020–2022. https://doi.org/10.17183/LITTO3D_NAQ_2020_2022
+19. SHOM, IGN (2014). Litto3D® Finistère 2014. Catalogue du SHOM, fiche BATHYMETRIE_LITTO3D_FINISTR_2014.

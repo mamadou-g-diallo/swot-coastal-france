@@ -1,0 +1,116 @@
+% Extensions (continued): Sentinel-2 bathymetry calibrated by SWOT, production integration.
+\subsection{Complementarity with Hytech products: Sentinel-2 bathymetry calibrated by SWOT}\label{sec:sdb}
+\paragraph{Principle.} Satellite-derived bathymetry (SDB) relies on two elements. The first is an
+empirical log-ratio model~\cite{stumpf2003,caballero2020}, calibrated on known depths. The second is the
+water level at image time, used to convert depth into elevation. Both usually come from surveys and
+tide gauges. Here the calibration comes from \textbf{SWOT alone}. On a Sentinel-2 scene acquired near
+high water, the intertidal cells are submerged, and their depth is the water level minus the elevation
+of the filtered SWOT DEM. The model fitted on these depths is then applied to the water pixels. The
+result is validated against Litto3D, and compared with the same model calibrated on Litto3D, which
+serves as a benchmark. Two indices are tested: blue/green (Stumpf) and green/red (Caballero \& Stumpf,
+for turbid shallow water). For each scene, the one best correlated with the SWOT depths is kept,
+without using the survey.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e7_sdb_arcachon_en.png}
+\caption{Arcachon: a) seamless land--sea model, made of the SWOT flats DEM and the Sentinel-2 SDB
+calibrated by SWOT (median of \vSAn{} scenes); b) Litto3D; c) error versus depth, for the SWOT
+calibration and the Litto3D calibration.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{SDB elevation error (S2 $-$ Litto3D, m) by depth at image time (median over scenes), for the
+SWOT calibration and the Litto3D calibration.}\label{tab:sdb}
+\input{table_sdb_en.tex}
+\end{table}
+
+\paragraph{Results.}
+\begin{itemize}
+\item \textbf{Arcachon: calibrating with SWOT is as good as calibrating with a survey.}
+  \begin{itemize}
+  \item Data: \vSAn{} high-tide scenes, most of which keep the green/red index.
+  \item Calibration correlation: median \vSArCal{} with SWOT, against \vSArOr{} with Litto3D.
+  \item Differences between the two calibrations: less than 0.3\,m in median and less than 0.1\,m in
+    NMAD, in every depth class (Table~\ref{tab:sdb}).
+  \item Validity: between 1 and 2\,m depth, the median error is \vSASOneMed\,m and the NMAD
+    \vSASOneNmad\,m. Beyond 2--3\,m, \emph{both} calibrations saturate: the error grows with depth,
+    reaching \vSASThreeMed\,m between 3 and 4\,m. This is the optical limit of the turbid lagoon, not a
+    limit of SWOT.
+  \item Junction with SWOT: where the two products overlap, the SDB differs from the SWOT DEM by
+    \vSAovMed\,m in median, with an NMAD of \vSAovNmad\,m. The land--sea model is continuous down to
+    about 2.5\,m below high water, at 10-m resolution.
+  \end{itemize}
+\item \textbf{Brest: SDB is not feasible with this model.}
+  \begin{itemize}
+  \item Sentinel-2 passes around 11 UTC, a time that rarely falls at high water in Brest. Only
+    \vSBn{} scenes are usable.
+  \item The calibration correlation stays low with SWOT (\vSBrCal) as with Litto3D (\vSBrOr).
+  \item The model calibrated on Litto3D also has an NMAD of about 2\,m (Table~\ref{tab:sdb}).
+  \item The limit is therefore optical: turbidity, heterogeneous bottoms (seagrass, maerl, rock) and
+    flats too narrow to provide representative calibration depths.
+  \end{itemize}
+\item \textbf{Vertical referencing.} For an SDB, elevation is obtained by subtracting the depth from
+  the water level. Axis 2 shows that SWOT provides this level within \vGIRnmad\,m, with a floor of
+  \vUGfloor\,cm. This error is negligible compared with that of the SDB (0.2\,m or more). SWOT can
+  therefore replace the tide gauge where there is none.
+\item \textbf{Water quality.} The red reflectance, a proxy for suspended matter, drives the choice of
+  index and the saturation depth. Coupling the SDB with Hytech's ``turbidity'' product would
+  automatically mask scenes and pixels that are too turbid.
+\end{itemize}
+
+\subsection{Production integration}\label{sec:prod}
+\begin{table}[H]\centering\small
+\caption{Costs measured during this study (4-core laptop, 7\,GB of memory, home internet connection).}\label{tab:prod}
+\input{table_prod_en.tex}
+\end{table}
+\begin{itemize}
+\item \textbf{Inputs.}
+  \begin{itemize}
+  \item SWOT PIXC and Raster, version D: subsets extracted server-side through OPeNDAP and stored as
+    GeoParquet (zstd).
+  \item REFMAR gauges (SHOM API, monthly CSV cache).
+  \item LiDAR HD and RAF20 (IGN Géoplateforme), Litto3D (SHOM INSPIRE).
+  \item Sentinel-2 L2A (public COGs on Earth Search).
+  \end{itemize}
+\item \textbf{Outputs.}
+  \begin{itemize}
+  \item 50-m tidal-flat DEM, with its 95\,\% uncertainty map, the number of passes and the filtered
+    variant, as GeoTIFF (EPSG:2154, NGF-IGN69).
+  \item 10-m Sentinel-2 DEMs, as GeoTIFF.
+  \item Estuary profiles and gauge comparisons, as GeoParquet or CSV.
+  \item Validation statistics, as JSON.
+  \end{itemize}
+\item \textbf{Update frequency.}
+  \begin{itemize}
+  \item Water levels: at every pass (21-day cycle, i.e. about \vPRacq{} acquisitions per year for two
+    tiles).
+  \item Tidal-flat DEM: once a year, which gives about 10 low-tide passes at Arcachon and 17 at Brest.
+  \item Morphological changes: period DEMs compared, for changes of several decimetres (previous
+    section).
+  \end{itemize}
+\item \textbf{Volumes and costs per site and per year} (Table~\ref{tab:prod}).
+  \begin{itemize}
+  \item \vPRacq{} acquisitions, i.e. \vPRvol\,GB of subsets (\vPRmb\,MB per acquisition), against
+    \vPRfull\,GB if whole granules were downloaded. Server-side subsetting divides the volume by
+    \vPRred.
+  \item The cost is dominated by the network: \vPRsec{} thread-seconds per acquisition, i.e.
+    \vPRhours\,thread-hours per year. Computing is marginal: \vPRgrid\,s of gridding per pass, i.e.
+    \vPRgridMin\,CPU-minutes per year. The full chain of one site runs in under an hour on a laptop.
+  \end{itemize}
+\item \textbf{Scaling up} (assumption: 30 tidal-flat sites on the Atlantic and Channel coasts, two tiles
+  each).
+  \begin{itemize}
+  \item About \vPRthAcq{} acquisitions per year.
+  \item \vPRthVol\,GB of subsets, against \vPRthFull\,GB of whole granules.
+  \item \vPRthHours\,thread-hours of download and \vPRthGrid\,CPU-minutes.
+  \end{itemize}
+  A small virtual machine is enough. The point to watch is the availability of the download services:
+  PO.DAAC 502 errors and intermittent Earthdata TLS errors occurred during the study. It is handled by
+  automatic retries and a progress state.
+\item \textbf{Operations.}
+  \begin{itemize}
+  \item Each long step runs as a memory-capped \texttt{systemd} service. An out-of-memory event was met
+    and absorbed during the study.
+  \item A site's configuration fits in one YAML block: extent, tiles, gauge, polygon, thresholds.
+  \item Continuous integration (ruff, pytest) guards against regressions.
+  \end{itemize}
+\end{itemize}

@@ -8,11 +8,12 @@
 \usepackage{graphicx,booktabs,xcolor,amsmath,enumitem,tabularx,float,caption}
 \usepackage[hidelinks]{hyperref}
 \input{../poster/valeurs.tex}
+\input{../poster/valeurs_ext.tex}
 \graphicspath{{../results/figures/}}
 \captionsetup{font=small,labelfont=bf}
 \newcommand{\m}{\,m}
 \title{\textbf{Évaluation des données SWOT pour la caractérisation des environnements côtiers}\\[2mm]
-\large Topographie de l'estran du Bassin d'Arcachon et niveaux d'eau de l'estuaire de la Gironde\\
+\large Topographie des estrans du Bassin d'Arcachon et de la rade de Brest,\\ niveaux d'eau de l'estuaire de la Gironde\\
 Étude de faisabilité sur données réelles}
 \author{Mamadou Galy Diallo\\ \small galy.quantum@gmail.com -- \url{https://github.com/mamadou-g-diallo/swot-coastal-france}}
 \date{Décembre 2026}
@@ -33,6 +34,21 @@ sans marégraphe un MNT à 10\,m de qualité comparable (NMAD \vCALnmad\m, RMSE 
 avec six marégraphes, l'écart médian est de \vGIRmed\m{} et le NMAD de \vGIRnmad\m. Les pentes de la
 surface sont retrouvées avec $r$ = \vSLr{} et une erreur NMAD de \vSLnmad\,cm/km. Les deux axes sont
 jugés faisables ; leurs limites sont détaillées en section~\ref{sec:bilan}.
+\textbf{Extensions} (section~\ref{sec:ext}).
+\begin{itemize}
+\item Dans la rade de Brest, une ria (\vBRnlow{} passages de basse mer), la même chaîne
+  donne un RMSE de \vBRrmse\m, à cause du repliement des versants. Une règle de filtrage
+  fixe, fondée sur l'incertitude et la classification, le ramène à \vFBrmse\m{} sur \vFBcov\,\% de
+  l'estran (Arcachon : \vFArmse\m).
+\item L'incertitude PIXC par pixel classe bien les erreurs, mais sous-estime l'erreur totale :
+  il faut lui ajouter un plancher de \vUAfloor\m. Pour le Raster, le plancher est de
+  \vUGfloor\,cm.
+\item Litto3D confirme le LiDAR HD à Arcachon (NMAD \vLARefNmad\m).
+\item Le suivi temporel ne détecte, entre 2023 et 2026, aucun changement supérieur à
+  \vTAmdc\m{} par cellule de 50\,m.
+\item Une bathymétrie Sentinel-2 calibrée par SWOT, ainsi que les volumes et coûts de
+  production, sont évalués (section~\ref{sec:sdb}).
+\end{itemize}
 \end{abstract}
 
 \section{Contexte et objectifs}
@@ -74,7 +90,7 @@ passes 042, 113, 348 et 419 sont exploitées dans le produit Raster 100\,m.
 
 \begin{table}[H]\centering\small
 \caption{Données (accès libre).}
-\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\begin{tabularx}{\linewidth}{@{}p{0.40\linewidth}Xp{0.17\linewidth}@{}}
 \toprule
 Produit & Usage & Volume \\ \midrule
 SWOT L2 HR PIXC, version D & Arcachon : hauteurs, classification, qualité & \vNpassArc{} passages \\
@@ -82,6 +98,9 @@ SWOT L2 HR Raster 100\,m, version D & Gironde : \texttt{wse}, qualité, fraction
 Sentinel-2 L2A Collection 1 (Earth Search) & masques d'eau NDWI, tuile 30TXQ & \vNsTwo{} scènes retenues sur \vNsTwoTot \\
 REFMAR (SHOM), source temps réel 1\,min & niveau d'eau à chaque passage & 7 marégraphes \\
 LiDAR HD MNT (IGN, Géoplateforme WMS-R) & référence de l'estran & lu à 2\,m \\
+SWOT L2 HR PIXC (rade de Brest) & extension bretonne & \vBRninv{} acquisitions \\
+Litto3D Nouvelle-Aquitaine 2020--2022 et Finistère 2014 (SHOM/IGN) & seconde référence, bathymétrie & MNT 1\,m \\
+Sentinel-2 L2A, tuiles 30UUU et 30UVU (Brest) & masques d'eau, réflectances & \vBRnsTwo{} acquisitions retenues \\
 Grille RAF20 (IGN) & ellipsoïde $\rightarrow$ NGF-IGN69 & -- \\
 \bottomrule
 \end{tabularx}
@@ -91,7 +110,7 @@ Grille RAF20 (IGN) & ellipsoïde $\rightarrow$ NGF-IGN69 & -- \\
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{architecture_fr.png}
 \caption{Architecture de bout en bout. Chaque bloc est un module du paquet \texttt{swot\_coastal}
-(Apache-2.0, 25 tests unitaires, intégration continue ruff + pytest sous Python 3.11 et 3.12).}
+(Apache-2.0, 32 tests unitaires, intégration continue ruff + pytest sous Python 3.11 et 3.12).}
 \end{figure}
 
 \paragraph{Accès et sélection.} L'inventaire est fait par une recherche CMR (\texttt{earthaccess}) à
@@ -289,6 +308,9 @@ Deux difficultés sont apparues et ont été traitées.
   est donc arrêtée à 80\,km de l'embouchure.
 \end{itemize}
 
+\input{extensions_fr.tex}
+\input{extensions2_fr.tex}
+
 \section{Discussion : incertitudes et limites}
 \begin{itemize}
 \item \textbf{Référentiel vertical.} On observe un biais commun de quelques centimètres : SWOT est plus
@@ -327,28 +349,54 @@ Niveaux à \vGIRnmad\m{} près (NMAD) sur 80\,km, pentes à \vSLnmad\,cm/km prè
 marée ; répartition spatio-temporelle de l'onde de marée. &
 Biais de $-$10 à 0\,cm selon le marégraphe ; Garonne étroite non résolue par le Raster 100\,m (PIXC
 nécessaire) ; marégraphes à contrôler. \\
+\midrule
+\textbf{Axe 1, ria (Brest)}\newline \textcolor{orange!80!black}{partiellement faisable} &
+Vasières planes : NMAD \vFBconsFlatNmad\m{} contre la référence consensus. Variante filtrée : RMSE
+\vFBrmse\m{} sur \vFBcov\,\% de l'estran. &
+Repliement des versants (RMSE brut de \vBRrmse\m) ; références qui divergent ; bas de l'estran
+non mesurable ; Sentinel-2 aussi dégradé. \\ \midrule
+\textbf{Incertitudes}\newline \textcolor{green!45!black}{exploitables} &
+Le $\sigma$ PIXC classe les erreurs. Filtrer à $\sigma \le$ 0,15\,m fait passer le RMSE de \vUAbaseRmse{}
+à \vUAfRmse\m. \texttt{wse\_uncert} est calibré au niveau du pixel. &
+Il faut ajouter un plancher de \vUAfloor\m{} (PIXC) ou \vUGfloor\,cm (Raster) ; les erreurs près du
+nadir ne sont pas représentées. \\ \midrule
+\textbf{Suivi temporel}\newline \textcolor{orange!80!black}{limité} &
+Un MNT par période (environ un an) ; changements de plus de \vTAmdc\m{} détectables par cellule de
+50\,m. &
+Aucun changement détecté entre 2023 et 2026 ; biais de quelques cm propres à chaque trace et à chaque
+version de traitement. \\ \midrule
+\textbf{Bathymétrie S2}\newline \textcolor{green!45!black}{faisable à Arcachon} &
+L'étalonnage par SWOT vaut l'étalonnage par Litto3D ; NMAD \vSASOneNmad\m{} entre 1 et 2\,m de
+profondeur ; raccord continu avec le MNT SWOT. &
+Saturation au-delà de 2 à 3\,m (turbidité) ; non faisable à Brest ; peu de scènes à pleine mer à
+l'heure de passage de Sentinel-2. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Intégration dans une chaîne de production.} Le paquet \texttt{swot\_coastal} va de
-l'inventaire au MNT validé. Il est sans dépendance propriétaire, reprenable et testé. Un service de
-production pourrait :
-\begin{enumerate}[label=(\roman*)]
-\item mettre à jour chaque année le MNT SWOT des estrans ;
-\item l'utiliser pour calibrer les produits Sentinel-2 déjà en place, sans marégraphe ;
-\item fournir des lignes d'eau d'estuaire pour la validation de modèles hydrodynamiques.
-\end{enumerate}
+\paragraph{Intégration dans une chaîne de production.} Voir la section~\ref{sec:prod} : formats,
+fréquence de mise à jour, volumes et coûts mesurés.
 
-\paragraph{Perspectives.} Exploiter le PIXC sur la Garonne et les chenaux ; produire des MNT par période
-pour suivre la morphologie ; corriger la marée dans la lagune avec SWOT lui-même ; étendre l'étude à la
-baie du Mont-Saint-Michel (marnage de 14\,m) et à la Loire ; et comparer aux levés Litto3D du SHOM.
+\paragraph{Perspectives.}
+\begin{itemize}
+\item Corriger le biais propre à chaque trace sur des surfaces stables, pour suivre des changements de
+  volume de quelques centimètres.
+\item Exploiter la variable \texttt{layover\_impact} et un masque de relief a priori dans les rias.
+\item Exploiter le PIXC sur la Garonne et les chenaux, et corriger la marée dans la lagune avec SWOT
+  lui-même.
+\item Étendre l'étude à la baie du Mont-Saint-Michel, une fois un niveau d'eau représentatif
+  disponible.
+\item Pour la bathymétrie, n'utiliser que les scènes d'eau claire et des estrans plus larges.
+\end{itemize}
 
 \section*{Reproductibilité}
 \small Code : \url{https://github.com/mamadou-g-diallo/swot-coastal-france}. Étapes :
 \texttt{01\_inventory}, \texttt{02\_fetch\_pixc}, \texttt{03\_fetch\_tides}, \texttt{04\_fetch\_reference},
 \texttt{05\_fetch\_raster}, \texttt{06\_fetch\_s2}, \texttt{10}--\texttt{12} (axe 1), \texttt{20} (axe 2),
-\texttt{30}--\texttt{32} (figures, schéma, valeurs). Les identifiants Earthdata sont lus dans
+\texttt{30}--\texttt{32} (figures, schéma, valeurs). Extensions : \texttt{07\_fetch\_litto3d},
+\texttt{13\_uncertainty}, \texttt{14\_sdb}, \texttt{15\_second\_reference}, \texttt{16\_temporal},
+\texttt{33\_production}, \texttt{34\_figures\_extensions}, \texttt{35\_values\_extensions} ; diagnostics dans
+\texttt{scripts/diagnostics}. Les identifiants Earthdata sont lus dans
 \texttt{\textasciitilde/.netrc} ; les données sont rangées dans \texttt{\$SWOT\_COASTAL\_DATA}.
 
 \begin{thebibliography}{99}\small
@@ -389,5 +437,15 @@ tide atlas: design and performance. \textit{Ocean Science} 17(3), 615--649. doi:
 Product (L2\_HR\_PIXC)}, JPL D-56411. PO.DAAC.
 \bibitem{pddraster} JPL / CNES. \textit{SWOT Product Description: Level 2 KaRIn High Rate Raster Product
 (L2\_HR\_Raster)}. PO.DAAC.
+\bibitem{stumpf2003} R.P. Stumpf, K. Holderied, M. Sinclair (2003). Determination of water depth with high-resolution
+satellite imagery over variable bottom types. \textit{Limnology and Oceanography} 48(1, part 2), 547--556.
+doi:10.4319/lo.2003.48.1\_part\_2.0547
+\bibitem{caballero2020} I. Caballero, R.P. Stumpf (2020). Towards routine mapping of shallow bathymetry in
+environments with variable turbidity: contribution of Sentinel-2A/B satellites mission. \textit{Remote Sensing}
+12(3), 451. doi:10.3390/rs12030451
+\bibitem{litto3dnaq} SHOM, IGN (2022). Litto3D\textsuperscript{\textregistered} Nouvelle-Aquitaine 2020--2022, MNT
+topo-bathymétrique 1\,m (NGF-IGN69). doi:10.17183/LITTO3D\_NAQ\_2020\_2022
+\bibitem{litto3dfin} SHOM, IGN (2014). Litto3D\textsuperscript{\textregistered} Finistère 2014, MNT topo-bathymétrique
+1\,m (NGF-IGN69). Catalogue du SHOM, fiche BATHYMETRIE\_LITTO3D\_FINISTR\_2014.
 \end{thebibliography}
 \end{document}

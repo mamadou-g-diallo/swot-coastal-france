@@ -149,7 +149,16 @@ for nm, lab in (("brest", "SB"), ("arcachon", "SA")):
               f"{lab}calDepth": js["cal_depth_p95"],
               f"{lab}tenMed": st10["median"], f"{lab}tenNmad": st10["nmad"], f"{lab}tenRmse": st10["rmse"], f"{lab}tenN": st10["n"],
               f"{lab}fiveMed": st5["median"], f"{lab}fiveNmad": st5["nmad"], f"{lab}fiveRmse": st5["rmse"],
-              f"{lab}intMed": it["median"], f"{lab}intNmad": it["nmad"]})
+              f"{lab}intMed": it["median"], f"{lab}intNmad": it["nmad"],
+              f"{lab}ovMed": js["swot_dem_vs_sdb_composite_on_overlap"]["median"],
+              f"{lab}ovNmad": js["swot_dem_vs_sdb_composite_on_overlap"]["nmad"], f"{lab}zLow": js["z_low_swot_p1"]})
+    d = C(f"sdb_validation_by_depth_scenes_{nm}.csv")
+    g = d.groupby(["calibration", "depth_lo"])[["median", "nmad"]].median()
+    for cal_, c2 in (("swot_calibrated", "S"), ("litto3d_oracle", "O")):
+        for lo, nm2 in ((0, "Zero"), (1, "One"), (2, "Two"), (3, "Three"), (4, "Four")):
+            if (cal_, lo) in g.index:
+                v[f"{lab}{c2}{nm2}Med"] = g.loc[(cal_, lo), "median"]
+                v[f"{lab}{c2}{nm2}Nmad"] = g.loc[(cal_, lo), "nmad"]
 
 # ---------------------------------------------------------------- production
 pr = J("production_summary.json")
@@ -296,20 +305,26 @@ for lang in ("fr", "en"):
                 "Site & periods & cells & median $\\Delta z$ (cm) [95\\,\\% CI] & detectable change (m) & significant")
         (ROOT / "report" / f"table_temporal_{lang}.tex").write_text(
             "\\begin{tabular}{llrrrr}\\toprule\n" + hdr + " \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n")
-    # SDB by depth (composite)
+    # SDB by depth: per-scene medians, SWOT calibration versus Litto3D (benchmark) calibration
     rows = []
-    for nm, title in (("brest", "Brest"), ("arcachon", "Arcachon")):
-        t = C(f"sdb_validation_by_depth_{nm}.csv")
-        if t is None:
+    for nm, title in (("arcachon", "Arcachon"), ("brest", "Brest")):
+        d = C(f"sdb_validation_by_depth_scenes_{nm}.csv")
+        if d is None:
             continue
-        for r in t[t["n"] >= 50].itertuples():
-            rows.append(f"{title} & {r.depth_lo:g}--{r.depth_hi:g} & {r.n} & {num(r.median, lang)} & {num(r.nmad, lang)} & {num(r.rmse, lang)} \\\\")
+        g = d.groupby(["calibration", "depth_lo", "depth_hi"]).agg(n=("n", "median"), med=("median", "median"),
+                                                                  nm_=("nmad", "median")).reset_index()
+        sw_, orc = g[g["calibration"] == "swot_calibrated"], g[g["calibration"] == "litto3d_oracle"].set_index("depth_lo")
+        for r in sw_[sw_["n"] >= 50].itertuples():
+            o = orc.loc[r.depth_lo]
+            rows.append(f"{title} & {r.depth_lo:g}--{r.depth_hi:g} & {int(r.n)} & {num(r.med, lang)} & {num(r.nm_, lang)} & "
+                        f"{num(o['med'], lang)} & {num(o['nm_'], lang)} \\\\")
         rows.append("\\midrule")
     if rows:
         rows = rows[:-1]
-        hdr = L("Site & profondeur (m) & pixels & médiane (m) & NMAD (m) & RMSE (m)", "Site & depth (m) & pixels & median (m) & NMAD (m) & RMSE (m)")
+        hdr = L("Site & profondeur (m) & pixels/scène & médiane SWOT & NMAD SWOT & médiane Litto3D & NMAD Litto3D",
+                "Site & depth (m) & pixels/scene & median SWOT & NMAD SWOT & median Litto3D & NMAD Litto3D")
         (ROOT / "report" / f"table_sdb_{lang}.tex").write_text(
-            "\\begin{tabular}{lrrrrr}\\toprule\n" + hdr + " \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n")
+            "\\begin{tabular}{lrrrrrr}\\toprule\n" + hdr + " \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n")
     # production
     t = C("production_costs.csv")
     if t is not None:

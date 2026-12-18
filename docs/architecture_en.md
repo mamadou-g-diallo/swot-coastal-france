@@ -91,3 +91,15 @@ with the slope between gauges, computed over the same reach.
   (`MemoryMax`) and `OOMScoreAdjust=900`, so an out-of-memory event kills the step, not the session.
   Progress (`i/N`, elapsed and remaining time) goes to `$SWOT_COASTAL_DATA/logs/<unit>.log`.
 * Figures and the poster are generated only from `results/tables` and the result grids.
+
+## Extensions (December 2026)
+
+| Module / script | Role |
+|---|---|
+| `pixc.height_uncertainty`, `uncertainty` (`13_uncertainty.py`) | Per-pixel σ from `dheight_dphase × phase_noise_std` (extra variable in the OPeNDAP subset), σ of the cell median, reliability tables, fit σ_obs² = (aσ)² + b², z-scores, σ-filtering and weighted median. |
+| `11_axis1_dem.py` (filtered variant) | Fixed rule for all sites: per pass σ ≤ 0.3 m, per cell the PIXC classifies the emerged surface as water in most passes; removes rocky/land-like cells and layover from nearby slopes. |
+| `litto3d` (`07_fetch_litto3d.py`, `15_second_reference.py`) | Open Litto3D packages from the SHOM INSPIRE service (resumable download, MD5 check, 7z extraction of the 1-m DTM, 10-m aggregation, archives deleted); consensus reference where LiDAR HD and Litto3D agree within 0.5 m. |
+| `16_temporal.py` | Equal-count period DEMs, null test (random halves), empirical detection threshold, 1-km block bootstrap of the median change. |
+| `bathymetry`, `sentinel2.read_reflectance` (`14_sdb.py`) | Stumpf (blue/green) and Caballero–Stumpf (green/red) log-ratio SDB calibrated on SWOT intertidal depths at high tide; benchmark calibration on Litto3D. |
+| `33_production.py`, `34_figures_extensions.py`, `35_values_extensions.py` | Measured costs and volumes, figures and LaTeX values of the extensions. |
+| `config/sites.yaml` (`brest`) | Second axis-1 site: Brest roadstead, passes 070/169/376/475, REFMAR gauge 3 (Brest). |

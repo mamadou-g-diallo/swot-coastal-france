@@ -8,6 +8,7 @@
 \usepackage{graphicx,booktabs,xcolor,amsmath,enumitem,tabularx}
 \usepackage[hidelinks]{hyperref}
 \input{valeurs.tex}
+\input{valeurs_ext.tex}
 \definecolor{ocean}{HTML}{1F5FAE}
 \definecolor{nuit}{HTML}{12304F}
 \definecolor{sable}{HTML}{D4541F}
@@ -45,7 +46,7 @@
 \settitle{
 \centering
 {\color{nuit}\fontsize{62}{74}\selectfont\bfseries SWOT au service du littoral\\[4mm]
-\fontsize{44}{54}\selectfont topographie des estrans d'Arcachon et pentes de la Gironde\par}
+\fontsize{44}{54}\selectfont estrans d'Arcachon et de la rade de Brest, pentes de la Gironde\par}
 \vspace{8mm}
 {\fontsize{38}{46}\selectfont\color{black}\textbf{Mamadou Galy DIALLO}\par}
 \vspace{3mm}
@@ -96,21 +97,21 @@ Grille RAF20 (IGN) & ellipsoïde $\rightarrow$ altitude NGF-IGN69 & -- \\
 \bottomrule
 \end{tabularx}\end{center}
 \vspace{3mm}
-\fig[0.64]{architecture_fr.png}
+\fig[0.42]{architecture_fr.png}
 \figcap{Chaîne de traitement du paquet libre \texttt{swot\_coastal} (testé, intégration continue). Les
 sous-ensembles SWOT sont extraits côté serveur par OPeNDAP : 20 à 75\,Mo par acquisition au lieu de 0,9\,Go.
 Corrections : marées solide, de charge et polaire retirées, altitude NGF-IGN69 par RAF20.}
 }
 
 \block{3. Axe 1 -- Topographie de l'estran d'Arcachon}{
-\fig[0.70]{a1_site_tide_fr.png}
+\fig[0.36]{a1_site_tide_fr.png}
 \figcap{a) MNT LiDAR HD et lagune analysée (tirets) ; les plages océaniques, la flèche du Cap Ferret et la
 passe sont exclues. b) Niveau d'eau à Eyrac lors des passages SWOT et Sentinel-2. Seuls les
 \vNpassLow{} passages SWOT sous 0\,m IGN69 servent au MNT.}
-\fig[0.95]{a1_dem_maps_fr.png}
+\fig[0.56]{a1_dem_maps_fr.png}
 \figcap{MNT SWOT à 50\,m (médiane des hauteurs des cellules émergées, \vNpassLow{} passages), LiDAR HD
 moyenné à 50\,m, et écart.}
-\fig[0.95]{a1_scatter_errors_fr.png}
+\fig[0.56]{a1_scatter_errors_fr.png}
 \figcap{a) SWOT contre LiDAR. b) Erreur selon l'altitude pour les trois méthodes. c) Erreur des cellules
 émergées selon la distance à la trace au sol.}
 \cle{\textbf{Hauteurs SWOT directes, 50\,m} : écart médian \textbf{\vSWmed\m}, NMAD \textbf{\vSWnmad\m},
@@ -123,7 +124,7 @@ les berges de chenaux, les digues et les prés salés.}
 \column{0.5}
 
 \block{3 (suite). Complémentarité avec Sentinel-2}{
-\fig[0.95]{a1_s2_dems_fr.png}
+\fig[0.58]{a1_s2_dems_fr.png}
 \figcap{MNT à 10\,m. a) Ligne d'eau : pour chaque pixel, le niveau d'Eyrac qui sépare le mieux ses
 observations mouillées et sèches. b) Fréquence d'immersion transformée en altitude par une régression
 isotone apprise sur le MNT SWOT, \textbf{sans marégraphe}. c) Relation apprise (trait) et contrôle LiDAR (points).}
@@ -142,11 +143,11 @@ Méthode & médiane (m) & NMAD (m) & RMSE (m) & couverture \\
 }
 
 \block{4. Axe 2 -- Niveaux et pentes le long de la Gironde}{
-\fig[0.66]{a2_map_hovmoller_fr.png}
+\fig[0.36]{a2_map_hovmoller_fr.png}
 \figcap{a) Surface de l'eau SWOT (Raster 100\,m, pixels à moins de 6\,km de l'axe) et marégraphes.
 b) Profils de 2\,km de \vNprofGir{} acquisitions, classés par niveau à Richard : l'onde de marée se lit
 d'un coup sur 80\,km.}
-\fig[0.95]{a2_validation_slopes_fr.png}
+\fig[0.62]{a2_validation_slopes_fr.png}
 \figcap{a) Médiane SWOT à moins de 3\,km du marégraphe contre la mesure au même instant. b) Écart par
 marégraphe. c) Pente de la surface (Theil--Sen) : SWOT contre la pente entre marégraphes sur le même tronçon.}
 \cle{\textbf{\vNmatchGir{} comparaisons} : écart médian \textbf{\vGIRmed\m}, NMAD \textbf{\vGIRnmad\m},
@@ -173,9 +174,8 @@ la qualité des marégraphes (paliers figés). \\
 \bottomrule
 \end{tabularx}
 \vspace{2mm}
-\textbf{Perspectives} : PIXC sur la Garonne et les chenaux, MNT par passage pour suivre les évolutions
-morphologiques, autres sites (baie du Mont-Saint-Michel, Loire) et intégration de la chaîne dans les
-traitements Sentinel-2 existants.
+\textbf{Perspectives} : correction du biais propre à chaque trace, variable \texttt{layover\_impact} et masque
+de relief dans les rias, PIXC sur la Garonne, intégration avec les produits Sentinel-2 de turbidité.
 }
 
 \block{Références}{\footnotesize
@@ -192,4 +192,31 @@ partenaires) ; LiDAR HD et RAF20 (IGN, Licence ouverte) ; Copernicus Sentinel-2 
 \textbf{Code} : \texttt{swot\_coastal}, github.com/mamadou-g-diallo/swot-coastal-france (Apache-2.0).\par}
 }
 \end{columns}
+\block{6. Extensions -- rade de Brest, incertitudes, Litto3D, suivi temporel, bathymétrie}{
+\begin{minipage}[t]{0.50\linewidth}\vspace{0pt}
+\fig[1.0]{p1_extensions_fr.png}
+\figcap{a) MNT brut/filtré ; b) fiabilité de $\sigma$ ; c) changements et fausses alarmes ; d) bathymétrie S2.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\vspace{0pt}\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{0.22\linewidth}X@{}}
+\toprule
+\textbf{Rade de Brest} (ria, \vBRnlow{} passages) & Le repliement des versants dégrade le MNT brut (RMSE \vBRrmse\m).
+Les vasières planes restent à NMAD \vFBconsFlatNmad\m. La variante filtrée donne un RMSE de \vFBrmse\m{} sur
+\vFBcov\,\% de l'estran (Arcachon : \vFArmse\m{} sur \vFAcov\,\%). \textcolor{orange!80!black}{\textbf{Partiellement faisable.}} \\
+\textbf{Incertitudes} & Le $\sigma$ PIXC classe bien les erreurs, mais il faut lui ajouter un plancher de \vUAfloor\m.
+Filtrer à $\sigma \le$ 0,15\,m fait passer le RMSE d'Arcachon de \vUAbaseRmse{} à \vUAfRmse\m.
+Pour le Raster, \texttt{wse\_uncert} est exact au pixel, avec un plancher de \vUGfloor\,cm sur les niveaux. \\
+\textbf{Litto3D (SHOM)} & Téléchargeable librement ; il confirme le LiDAR HD à Arcachon (NMAD \vLARefNmad\m) et
+donne le même biais SWOT ($-$9\,cm). À Brest, il révèle que la référence elle-même est incertaine. \\
+\textbf{Suivi temporel} & Changement détectable : \vTAmdc\m{} par cellule de 50\,m. Aucun changement au-dessus du
+bruit entre 2023 et 2026 (\vTAsigMin--\vTAsigMax\,\% de cellules significatives, pour 5\,\% de fausses
+alarmes). \\
+\textbf{Bathymétrie S2} & À Arcachon, l'étalonnage par SWOT vaut un levé (r \vSArCal{} contre \vSArOr) ; NMAD
+\vSASOneNmad\m{} entre 1 et 2\,m de profondeur, saturation au-delà de 2 à 3\,m. Non faisable à Brest (eau turbide). \\
+\textbf{Production} & \vPRmb\,Mo par acquisition (granule entière : 0,9\,Go) ; \vPRacq{} acquisitions par an et par site ;
+moins de 2\,min de calcul par an et par site. \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+}
 \end{document}

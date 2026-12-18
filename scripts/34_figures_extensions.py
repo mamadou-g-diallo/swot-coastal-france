@@ -314,4 +314,61 @@ for nm in ("brest", "arcachon"):
     axs[2].set_title(tr(f"c) Erreur par profondeur ({js['n_scenes_used']} scènes)", f"c) Error by depth ({js['n_scenes_used']} scenes)"))
     axs[2].legend(fontsize=8)
     save(fig, f"e7_sdb_{nm}")
+# ---------------------------------------------------------------- P1 poster synthesis of the extensions
+if exists(TABLES / "uncertainty_axis1_reliability_brest.csv", TABLES / "sdb_validation_by_depth_scenes_arcachon.csv",
+          TABLES / "temporal_summary_brest.json", TABLES / "axis1_swot_summary_brest.json"):
+    fig, axs = plt.subplots(1, 4, figsize=(26, 5.6))
+    # a) raw vs filtered DEM against the consensus reference, both sites
+    labs, vals = [], {"Arcachon": [], "Brest": []}
+    for nm, key in (("arcachon", "FA"), ("brest", "FB")):
+        lj = json.loads((TABLES / f"litto3d_summary_{nm}.json").read_text())
+        vals["Arcachon" if nm == "arcachon" else "Brest"] = [lj["swot_vs_consensus"]["nmad"], lj["swot_filtered_vs_consensus"]["nmad"],
+                                                            lj["swot_vs_consensus"]["rmse"], lj["swot_filtered_vs_consensus"]["rmse"]]
+    xx = np.arange(4)
+    for j, (nm, col) in enumerate((("Arcachon", C_ARC), ("Brest", C_BRE))):
+        axs[0].bar(xx + (j - 0.5) * 0.38, vals[nm], 0.38, color=col, label=nm)
+        for i_, v_ in enumerate(vals[nm]):
+            axs[0].text(xx[i_] + (j - 0.5) * 0.38, v_ + 0.02, dec(v_), ha="center", fontsize=9)
+    axs[0].set_xticks(xx, [tr("NMAD\nbrut", "NMAD\nraw"), tr("NMAD\nfiltré", "NMAD\nfiltered"),
+                           tr("RMSE\nbrut", "RMSE\nraw"), tr("RMSE\nfiltré", "RMSE\nfiltered")])
+    axs[0].set_ylabel(tr("m (contre la référence consensus)", "m (against the consensus reference)"))
+    axs[0].set_title(tr("a) MNT SWOT : vasière ouverte / ria", "a) SWOT DEM: open flats / ria"))
+    axs[0].legend()
+    # b) uncertainty reliability
+    for nm, col in (("arcachon", C_ARC), ("brest", C_BRE)):
+        cal = pd.read_csv(TABLES / f"uncertainty_axis1_reliability_{nm}.csv")
+        cal = cal[cal["n"] >= 30]
+        axs[1].plot(cal["sigma_pred_rms"], cal["obs_nmad"], "o-", color=col, label=nm.capitalize())
+    axs[1].plot([0, 2], [0, 2], "k:", lw=1, label="1:1")
+    axs[1].set_xlabel(tr("σ prédit (m)", "predicted σ (m)"))
+    axs[1].set_ylabel(tr("erreur observée, NMAD (m)", "observed error, NMAD (m)"))
+    axs[1].set_title(tr("b) Incertitude PIXC : informative, sous-estimée", "b) PIXC uncertainty: informative, underestimated"))
+    axs[1].legend()
+    # c) time series: significant share vs null
+    for k_, (nm, col) in enumerate((("arcachon", C_ARC), ("brest", C_BRE))):
+        js = json.loads((TABLES / f"temporal_summary_{nm}.json").read_text())
+        ch = pd.DataFrame(js["changes"])
+        xx = np.arange(len(ch))
+        axs[2].bar(xx + (k_ - 0.5) * 0.38, ch["frac_significant"] * 100, 0.38, color=col, label=nm.capitalize())
+    axs[2].axhline(5, color="k", ls="--", lw=1, label=tr("fausses alarmes", "false alarms"))
+    SEAS = {"winter": tr("hiver", "winter"), "summer": tr("été", "summer")}
+    axs[2].set_xticks(xx, [f"{SEAS.get(r['from'], r['from'])}→{SEAS.get(r['to'], r['to'])}" for r in js["changes"]])
+    axs[2].set_ylim(0, 9)
+    axs[2].set_ylabel(tr("cellules en changement significatif (%)", "cells with a significant change (%)"))
+    axs[2].set_title(tr("c) Suivi 2023–2026 : rien au-dessus du bruit", "c) 2023–2026 monitoring: nothing above noise"))
+    axs[2].legend(fontsize=9)
+    # d) SDB Arcachon by depth
+    dep = pd.read_csv(TABLES / "sdb_validation_by_depth_scenes_arcachon.csv")
+    for cal_, col, lab in (("swot_calibrated", C_ARC, tr("étalonnage SWOT", "SWOT calibration")),
+                           ("litto3d_oracle", C_REF, tr("étalonnage Litto3D", "Litto3D calibration"))):
+        g = dep[dep["calibration"] == cal_].groupby(["depth_lo", "depth_hi"])[["median", "nmad"]].median().reset_index()
+        xc = (g["depth_lo"] + g["depth_hi"]) / 2
+        axs[3].plot(xc, g["median"], "o-", color=col, label=f"{tr('médiane', 'median')}, {lab}")
+        axs[3].plot(xc, g["nmad"], "s--", color=col, alpha=0.7, label=f"NMAD, {lab}")
+    axs[3].axhline(0, color="k", lw=0.8)
+    axs[3].set_xlabel(tr("profondeur (m)", "depth (m)"))
+    axs[3].set_ylabel(tr("erreur S2 − Litto3D (m)", "S2 − Litto3D error (m)"))
+    axs[3].set_title(tr("d) Bathymétrie S2 calibrée par SWOT (Arcachon)", "d) S2 bathymetry calibrated by SWOT (Arcachon)"))
+    axs[3].legend(fontsize=8)
+    save(fig, "p1_extensions")
 print("done", flush=True)

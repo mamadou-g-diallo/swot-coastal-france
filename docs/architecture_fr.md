@@ -103,3 +103,15 @@ marégraphes, calculée sur la même portion d'estuaire.
   `$SWOT_COASTAL_DATA/logs/<unité>.log`.
 * Les figures et le poster sont générés uniquement à partir des tables de `results/tables` et des
   grilles de résultats.
+
+## Extensions (décembre 2026)
+
+| Module / script | Rôle |
+|---|---|
+| `pixc.height_uncertainty`, `uncertainty` (`13_uncertainty.py`) | σ par pixel (`dheight_dphase × phase_noise_std`, variable ajoutée à l'extraction OPeNDAP), σ de la médiane d'une cellule, tables de fiabilité, ajustement σ_obs² = (aσ)² + b², erreurs normalisées, filtrage par σ et médiane pondérée. |
+| `11_axis1_dem.py` (variante filtrée) | Règle fixe pour tous les sites : σ ≤ 0,3 m par passage, cellule classée « eau » par le PIXC dans la majorité des passages ; écarte les cellules rocheuses ou terrestres et le repliement des versants voisins. |
+| `litto3d` (`07_fetch_litto3d.py`, `15_second_reference.py`) | Paquets Litto3D ouverts du service INSPIRE du SHOM (téléchargement reprenable, contrôle MD5, extraction 7z du MNT 1 m, agrégation à 10 m, archives supprimées) ; référence consensus là où LiDAR HD et Litto3D concordent à 0,5 m près. |
+| `16_temporal.py` | MNT par période à nombre égal de passages, test nul (moitiés tirées au hasard), seuil de détection empirique, bootstrap par blocs de 1 km du changement médian. |
+| `bathymetry`, `sentinel2.read_reflectance` (`14_sdb.py`) | Bathymétrie log-ratio Stumpf (bleu/vert) et Caballero–Stumpf (vert/rouge) étalonnée sur les profondeurs SWOT de l'estran à marée haute ; étalonnage de référence sur Litto3D. |
+| `33_production.py`, `34_figures_extensions.py`, `35_values_extensions.py` | Coûts et volumes mesurés, figures et valeurs LaTeX des extensions. |
+| `config/sites.yaml` (`brest`) | Second site de l'axe 1 : rade de Brest, passes 070/169/376/475, marégraphe REFMAR 3 (Brest). |

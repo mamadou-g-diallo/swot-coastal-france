@@ -1,0 +1,120 @@
+% Extensions (suite) : bathymétrie Sentinel-2 calibrée par SWOT, intégration en production.
+\subsection{Complémentarité avec les produits Hytech : bathymétrie Sentinel-2 calibrée par SWOT}\label{sec:sdb}
+\paragraph{Principe.} La bathymétrie dérivée par satellite (SDB) repose sur deux éléments. Le premier est
+un modèle empirique log-ratio~\cite{stumpf2003,caballero2020}, qui s'étalonne sur des profondeurs
+connues. Le second est le niveau d'eau au moment de l'image, qui sert à passer de la profondeur à
+l'altitude. Ces deux éléments viennent d'ordinaire de levés et de marégraphes. Ici, l'étalonnage vient
+de \textbf{SWOT seul}. Sur une scène Sentinel-2 proche de la pleine mer, les cellules de l'estran sont
+submergées, et leur profondeur vaut le niveau d'eau moins l'altitude du MNT SWOT filtré. Le modèle
+ajusté sur ces profondeurs est ensuite appliqué aux pixels d'eau. Le résultat est validé contre
+Litto3D, et comparé au même modèle étalonné sur Litto3D, qui sert de référence. Deux indices sont
+testés : bleu/vert (Stumpf) et vert/rouge (Caballero et Stumpf, pour les eaux turbides peu profondes).
+Pour chaque scène, on retient celui qui corrèle le mieux avec les profondeurs SWOT, sans recours au levé.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e7_sdb_arcachon_fr.png}
+\caption{Arcachon : a) modèle continu terre--mer, formé du MNT SWOT de l'estran et de la SDB
+Sentinel-2 calibrée par SWOT (médiane de \vSAn{} scènes) ; b) Litto3D ; c) erreur selon la profondeur,
+pour l'étalonnage SWOT et pour l'étalonnage Litto3D.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Erreur d'altitude de la SDB (S2 $-$ Litto3D, m) selon la profondeur au moment de l'image
+(médiane des scènes), pour l'étalonnage SWOT et l'étalonnage Litto3D.}\label{tab:sdb}
+\input{table_sdb_fr.tex}
+\end{table}
+
+\paragraph{Résultats.}
+\begin{itemize}
+\item \textbf{Arcachon : l'étalonnage par SWOT vaut un étalonnage par levé.}
+  \begin{itemize}
+  \item Données : \vSAn{} scènes à marée haute, dont la plupart retiennent l'indice vert/rouge.
+  \item Corrélation de calibration : médiane de \vSArCal{} avec SWOT, contre \vSArOr{} avec Litto3D.
+  \item Écarts entre les deux étalonnages : moins de 0,3\,m en médiane et moins de 0,1\,m en NMAD,
+    dans toutes les classes de profondeur (tableau~\ref{tab:sdb}).
+  \item Validité : entre 1 et 2\,m de profondeur, l'erreur médiane est de \vSASOneMed\m{} et le NMAD de
+    \vSASOneNmad\m. Au-delà de 2 à 3\,m, \emph{les deux} étalonnages saturent : l'erreur croît comme la
+    profondeur, soit \vSASThreeMed\m{} entre 3 et 4\,m. C'est la limite optique de la lagune turbide,
+    pas celle de SWOT.
+  \item Raccord avec SWOT : là où les deux produits se recouvrent, la SDB s'écarte du MNT SWOT de
+    \vSAovMed\m{} en médiane, avec un NMAD de \vSAovNmad\m. Le modèle terre--mer est continu jusque
+    vers 2,5\,m sous la pleine mer, et descend à 10\,m de résolution.
+  \end{itemize}
+\item \textbf{Brest : la SDB n'est pas faisable avec ce modèle.}
+  \begin{itemize}
+  \item Sentinel-2 passe vers 11\,h~UTC, une heure qui tombe rarement à pleine mer à Brest. Seules
+    \vSBn{} scènes sont exploitables.
+  \item La corrélation de calibration reste faible avec SWOT (\vSBrCal) comme avec Litto3D
+    (\vSBrOr).
+  \item Le modèle étalonné sur Litto3D a lui aussi un NMAD d'environ 2\,m (tableau~\ref{tab:sdb}).
+  \item La limite est donc optique : turbidité, fonds hétérogènes (herbiers, maërl, roche) et estrans
+    trop étroits pour fournir des profondeurs de calibration représentatives.
+  \end{itemize}
+\item \textbf{Référencement vertical.} Pour une SDB, l'altitude s'obtient en retranchant la profondeur
+  au niveau d'eau. L'axe 2 montre que SWOT fournit ce niveau à \vGIRnmad\m{} près, avec un plancher de
+  \vUGfloor\,cm. Cette erreur est négligeable devant celle de la SDB (au moins 0,2\,m). SWOT peut donc
+  remplacer le marégraphe là où il n'y en a pas.
+\item \textbf{Qualité de l'eau.} La réflectance rouge, qui sert d'indicateur des matières en suspension,
+  conditionne le choix de l'indice et la profondeur de saturation. Coupler la SDB au produit
+  « turbidité » de Hytech permettrait de masquer automatiquement les scènes et les pixels trop turbides.
+\end{itemize}
+
+\subsection{Intégration en production}\label{sec:prod}
+\begin{table}[H]\centering\small
+\caption{Coûts mesurés pendant cette étude (portable 4 cœurs, 7\,Go de mémoire, connexion domestique).}\label{tab:prod}
+\input{table_prod_fr.tex}
+\end{table}
+\begin{itemize}
+\item \textbf{Entrées.}
+  \begin{itemize}
+  \item SWOT PIXC et Raster, version D : sous-ensembles extraits côté serveur par OPeNDAP et stockés en
+    GeoParquet (zstd).
+  \item Marégraphes REFMAR (API du SHOM, cache mensuel en CSV).
+  \item LiDAR HD et RAF20 (Géoplateforme de l'IGN), Litto3D (INSPIRE SHOM).
+  \item Sentinel-2 L2A (COG publics sur Earth Search).
+  \end{itemize}
+\item \textbf{Sorties.}
+  \begin{itemize}
+  \item MNT de l'estran à 50\,m, avec sa carte d'incertitude à 95\,\%, le nombre de passages et la
+    variante filtrée, en GeoTIFF (EPSG:2154, NGF-IGN69).
+  \item MNT Sentinel-2 à 10\,m, en GeoTIFF.
+  \item Profils d'estuaire et comparaisons aux marégraphes, en GeoParquet ou CSV.
+  \item Indicateurs de validation, en JSON.
+  \end{itemize}
+\item \textbf{Fréquence de mise à jour.}
+  \begin{itemize}
+  \item Niveaux d'eau : à chaque passage (cycle de 21 jours, soit environ \vPRacq{} acquisitions par an
+    pour deux tuiles).
+  \item MNT de l'estran : une fois par an, ce qui donne environ 10 passages de basse mer à Arcachon et
+    17 à Brest.
+  \item Changements morphologiques : MNT par période comparés, pour des changements de plusieurs
+    décimètres (section précédente).
+  \end{itemize}
+\item \textbf{Volumes et coûts par site et par an} (tableau~\ref{tab:prod}).
+  \begin{itemize}
+  \item \vPRacq{} acquisitions, soit \vPRvol\,Go de sous-ensembles (\vPRmb\,Mo par acquisition), contre
+    \vPRfull\,Go si l'on téléchargeait les granules entières. L'extraction côté serveur divise le volume
+    par \vPRred.
+  \item Le coût est dominé par le réseau : \vPRsec{} secondes-fil par acquisition, soit
+    \vPRhours\,h-fil par an. Le calcul est marginal : \vPRgrid\,s de maillage par passage, soit
+    \vPRgridMin\,min de CPU par an. La chaîne complète d'un site tourne en moins d'une heure sur un
+    portable.
+  \end{itemize}
+\item \textbf{Passage à l'échelle} (hypothèse : 30 estrans de l'Atlantique et de la Manche, deux tuiles
+  chacun).
+  \begin{itemize}
+  \item Environ \vPRthAcq{} acquisitions par an.
+  \item \vPRthVol\,Go de sous-ensembles, contre \vPRthFull\,Go de granules entières.
+  \item \vPRthHours\,h-fil de téléchargement et \vPRthGrid\,min de CPU.
+  \end{itemize}
+  Une petite machine virtuelle suffit. Le point d'attention est la disponibilité des services de
+  téléchargement : erreurs 502 de PO.DAAC et erreurs TLS intermittentes d'Earthdata pendant l'étude.
+  Elle est traitée par des reprises automatiques et un état d'avancement.
+\item \textbf{Exploitation.}
+  \begin{itemize}
+  \item Chaque étape longue tourne en service \texttt{systemd} à mémoire plafonnée. Un dépassement de
+    mémoire a été rencontré et absorbé pendant l'étude.
+  \item La configuration d'un site tient dans un bloc YAML : emprise, tuiles, marégraphe, polygone,
+    seuils.
+  \item L'intégration continue (ruff, pytest) garantit la non-régression.
+  \end{itemize}
+\end{itemize}

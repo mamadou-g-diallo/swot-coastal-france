@@ -130,7 +130,74 @@ plus Pearson's $r$ and errors broken down by elevation class, sub-cell relief an
 Because errors are heavy-tailed (channel banks, dykes, salt marshes), median and NMAD describe the typical
 case, and RMSE the extremes.
 
-## 7. References
+## 7. Extensions: uncertainties, filtering, second reference, time series, bathymetry
+
+Modules `uncertainty`, `litto3d`, `bathymetry`; scripts `13` to `16`.
+
+**(16) PIXC pixel uncertainty** (PIXC product description). Interferometric phase noise propagated to
+height:
+
+$$\sigma_h = \left|\frac{\partial h}{\partial \phi}\right| \sigma_\phi
+\qquad(\texttt{dheight\_dphase} \times \texttt{phase\_noise\_std})$$
+
+**(17) Uncertainty of a cell median.** For $n$ pixels assumed independent, with the asymptotic
+efficiency $2/\pi$ of the Gaussian median:
+
+$$\sigma_c = \sqrt{\frac{\pi}{2}}\sqrt{\frac{\overline{\sigma_h^2}}{n}}$$
+
+For the Raster, $\sigma_h$ is replaced by `wse_uncert`.
+
+**(18) Calibration of the uncertainty.** The median bias (datum) is removed, then the errors are
+grouped by class of predicted $\sigma$. Non-negative least squares, weighted by the class counts, then
+fit:
+
+$$\sigma_\text{obs}^2 = (a\,\sigma)^2 + b^2$$
+
+The factor $a$ corrects the scale of the predicted noise. The floor $b$ gathers the errors the
+prediction ignores: geolocation, classification, sub-cell relief, layover, spatial correlations. The
+result is checked with the normalised errors $z = e/\sigma$, whose expected distribution is 68, 95 and
+99.7 % below 1, 2 and 3.
+
+**(19) Uncertainty of the multi-pass DEM.** The floor is assumed systematic for a given cell (it does
+not average out). For $k$ passes:
+
+$$\sigma_\text{DEM} = \sqrt{\frac{\pi}{2}\,\frac{\overline{(a\sigma)^2}}{k} + b^2}$$
+
+If the floor were instead independent from pass to pass, it would enter the average. Both hypotheses
+are tested.
+
+**(20) Filtered DEM variant.** A fixed rule, identical for all sites: a pass $p$ is kept for cell $c$
+only if $\sigma_{c,p} \le 0.3$ m. The cell is kept only if the water fraction of the PIXC
+classification, taken as a median over its emerged passes, is at least 0.5 (wet, Ka-bright mud).
+
+**(21) Consensus reference.** Only the cells where both LiDAR surveys agree are kept:
+
+$$|Z_\text{LiDAR HD} - Z_\text{Litto3D}| < 0.5 \text{ m},\qquad
+Z_\text{ref} = \tfrac12(Z_\text{LiDAR HD} + Z_\text{Litto3D})$$
+
+This criterion removes water at the time of either flight and changes that occurred between the
+surveys.
+
+**(22) Change between two periods.** With $D = Z_2 - Z_1$, $\sigma_D = \sqrt{\sigma_1^2 + \sigma_2^2}$ is
+computed from the random part ($a\sigma$) alone: the systematic floor cancels in the difference. A cell
+changes significantly if $|D| > z_{95}\,\sigma_D$. The threshold $z_{95}$ is the 95th percentile of
+$|D|/\sigma_D$ obtained by comparing two random halves of a single period (null test, 20 draws). The
+median change of the domain is given with a 1-km block-bootstrap confidence interval.
+
+**(23) Sentinel-2 bathymetry calibrated by SWOT.** Two log-ratio indices are used: blue/green (Stumpf
+et al., 2003) and green/red (Caballero & Stumpf, 2020, for turbid shallow water), with $n = 1000$:
+
+$$p = \frac{\ln(n R_{b_1})}{\ln(n R_{b_2})},\qquad d = m_1 p - m_0$$
+
+The calibration depths come from SWOT alone. On a scene near high water, with level $\eta$, the depth
+of a submerged intertidal cell is $d = \eta - Z_\text{SWOT}$ (filtered DEM, $d \ge 0.3$ m). The
+coefficients $m_1$ and $m_0$ are fitted by Theil–Sen. The index kept is the one best correlated with
+these SWOT depths, without using any survey. The estimated elevation, $Z = \eta - d$, is validated
+against Litto3D in the subtidal zone that SWOT cannot see. The same method is applied with a
+calibration on Litto3D, which serves as a benchmark to separate the optical limit from the calibration
+limit.
+
+## 8. References
 
 1. Fu, L.-L., Pavelsky, T., Cretaux, J.-F., Morrow, R., Farrar, J. T., Vaze, P., et al. (2024). The Surface
    Water and Ocean Topography Mission: A breakthrough in radar remote sensing of the ocean and land surface
@@ -168,3 +235,11 @@ case, and RMSE the extremes.
 14. JPL / CNES. *SWOT Product Description: Level 2 KaRIn High Rate Water Mask Pixel Cloud Product
     (L2_HR_PIXC)*, JPL D-56411. PO.DAAC.
 15. JPL / CNES. *SWOT Product Description: Level 2 KaRIn High Rate Raster Product (L2_HR_Raster)*. PO.DAAC.
+16. Stumpf, R. P., Holderied, K., & Sinclair, M. (2003). Determination of water depth with high-resolution
+    satellite imagery over variable bottom types. *Limnology and Oceanography*, 48(1, part 2), 547–556.
+    https://doi.org/10.4319/lo.2003.48.1_part_2.0547
+17. Caballero, I., & Stumpf, R. P. (2020). Towards routine mapping of shallow bathymetry in environments
+    with variable turbidity: contribution of Sentinel-2A/B satellites mission. *Remote Sensing*, 12(3),
+    451. https://doi.org/10.3390/rs12030451
+18. SHOM, IGN (2022). Litto3D® Nouvelle-Aquitaine 2020–2022. https://doi.org/10.17183/LITTO3D_NAQ_2020_2022
+19. SHOM, IGN (2014). Litto3D® Finistère 2014. SHOM catalogue record BATHYMETRIE_LITTO3D_FINISTR_2014.
