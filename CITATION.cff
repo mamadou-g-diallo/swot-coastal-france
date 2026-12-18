@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "swot-coastal: SWOT KaRIn high-rate data on French coasts, tidal-flat topography and estuarine water levels"
+type: software
+authors:
+  - family-names: Diallo
+    given-names: Mamadou Galy
+version: 0.2.0
+date-released: 2026-12-18
+license: Apache-2.0
+repository-code: "https://github.com/mamadou-g-diallo/swot-coastal-france"
+keywords:
+  - SWOT
+  - KaRIn
+  - intertidal topography
+  - estuary
+  - Sentinel-2
+  - satellite-derived bathymetry
+references:
+  - type: article
+    authors:
+      - family-names: Fu
+        given-names: Lee-Lueng
+    title: "The Surface Water and Ocean Topography Mission: a breakthrough in radar remote sensing of the ocean and land surface water"
+    journal: Geophysical Research Letters
+    year: 2024
+    doi: 10.1029/2023GL107652
+  - type: article
+    authors:
+      - family-names: Salameh
+        given-names: Edward
+    title: "Evaluating SWOT's interferometric capabilities for mapping intertidal topography"
+    journal: Remote Sensing of Environment
+    year: 2024
+    doi: 10.1016/j.rse.2024.114401
+  - type: article
+    authors:
+      - family-names: Sun
+        given-names: M.
+    title: "Deriving intertidal topography from SWOT data and Sentinel-2 data"
+    journal: Geophysical Research Letters
+    year: 2025
+    doi: 10.1029/2025GL117329

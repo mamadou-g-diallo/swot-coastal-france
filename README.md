@@ -1,121 +1,145 @@
-# swot-coastal-france
+<h1 align="center">swot-coastal</h1>
 
-[![tests](https://github.com/mamadou-g-diallo/swot-coastal-france/actions/workflows/tests.yml/badge.svg)](https://github.com/mamadou-g-diallo/swot-coastal-france/actions/workflows/tests.yml)
+<p align="center">
+  <strong>SWOT KaRIn high-rate data on French coasts: tidal-flat topography and estuarine water levels</strong>
+</p>
 
-**Feasibility study: SWOT KaRIn high-rate data for coastal environments.** End-to-end tests on real data of
-two applications:
+<p align="center">
+  <a href="https://github.com/mamadou-g-diallo/swot-coastal-france/actions/workflows/tests.yml"><img src="https://github.com/mamadou-g-diallo/swot-coastal-france/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
+  <img src="https://img.shields.io/badge/version-0.2.0-informational" alt="Version">
+  <img src="https://img.shields.io/badge/python-3.11%20%7C%203.12-informational" alt="Python">
+</p>
 
-1. **Intertidal topography** of Arcachon Bay and of the Brest roadstead (Brittany) from SWOT PIXC heights at
-   low tide, validated against the IGN LiDAR HD DTM and SHOM Litto3D, and combined with Sentinel-2.
-2. **Water levels and surface slopes** along the Gironde estuary from the SWOT 100-m Raster, validated
-   against six REFMAR tide gauges.
+<p align="center">
+  <a href="doc/index.md">Documentation</a> ·
+  <a href="doc/install.md">Install</a> ·
+  <a href="#quick-look">Quick look</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-📄 Reports: [French](report/rapport_fr.pdf) · [English](report/report_en.pdf) — 🖼️ [A0 poster (FR)](poster/poster_swot_fr.pdf) —
-🧭 Architecture: [EN](docs/architecture_en.md) · [FR](docs/architecture_fr.md) —
-📐 Methods, equations and references: [EN](docs/methods_en.md) · [FR](docs/methods_fr.md)
+swot-coastal is a Python package and a set of numbered processing steps that test, on real data, two
+coastal uses of the SWOT mission (NASA–CNES). The first is the topography of tidal flats: at low tide
+the exposed mud stays wet and bright in Ka band, and the interferometric height of the PIXC product is
+the ground elevation. The second is the water surface of an estuary, which the 100-m Raster product
+gives along its whole length at once, where tide gauges only sample a few points.
 
-![Architecture](results/figures/architecture_en.png)
+The study sites are Arcachon Bay and the Brest roadstead for the tidal flats, and the Gironde estuary
+for water levels. Results are validated against independent references: the IGN LiDAR HD DTM, the
+SHOM/IGN Litto3D topo-bathymetric survey and six REFMAR tide gauges. Sentinel-2 is used in two ways,
+as a 10-m waterline DEM calibrated by SWOT without any tide gauge, and as a bathymetry whose
+calibration depths come from SWOT alone.
 
-## Key results (July 2023 – December 2026)
+The work was done as a feasibility study for an internship on SWOT in coastal environments. It aims at
+a clear statement of what works, with numbers and their limits, rather than at a finished product.
+Data access goes through server-side subsetting (OPeNDAP), every long step is resumable, and every
+number of the report and the poster is generated from the result tables.
 
-| | Data | Reference | Median | NMAD | RMSE | Coverage / r |
-|---|---|---|---|---|---|---|
-| Axis 1 – SWOT direct heights, 50 m | 35 low-tide PIXC passes (of 114) | LiDAR HD | −0.09 m | 0.15 m | 0.53 m | 98 % of the flats |
-| Axis 1 – Sentinel-2 waterline + gauge, 10 m | 120 scenes | LiDAR HD | −0.10 m | 0.16 m | 0.47 m | 83 % |
-| Axis 1 – Sentinel−2 frequency calibrated by SWOT, 10 m (no gauge) | 120 scenes + filtered SWOT DEM | LiDAR HD | −0.06 m | 0.17 m | 0.43 m | 87 % |
-| Axis 2 – SWOT Raster 100 m water levels | 198 acquisitions, 768 match-ups | 6 tide gauges | −0.04 m | 0.06 m | 0.12 m | r = 0.996 |
-| Axis 2 – water-surface slopes (Theil–Sen) | 145 profiles | slopes between gauges | −0.02 cm/km | 0.18 cm/km | 0.21 cm/km | r = 0.993 |
+Quick look
+----------
 
-On flat mudflats the SWOT DEM reaches an NMAD of 0.11 m. The RMSE is driven by heavy tails at channel
-banks, dykes and salt marshes (3.9 % of cells beyond 1 m). Both axes are judged **feasible**; the limits
-(low-tide sampling, datum biases of a few cm, the narrow tidal Garonne not resolved by the 100-m Raster,
-tide-gauge quality control) are discussed in the reports. All numbers above come from
-`results/tables/key_numbers.json`.
+List the configured sites, then print the validation statistics of a processed site from
+`results/tables` (no heavy data needed):
 
-| Arcachon: SWOT DEM vs LiDAR | Gironde: SWOT vs tide gauges and slopes |
-|---|---|
-| ![](results/figures/a1_dem_maps_en.png) | ![](results/figures/a2_validation_slopes_en.png) |
-
-## Extensions (gaps of the internship call, December 2026)
-
-| Topic | Result |
-|---|---|
-| **Brittany site** (Brest roadstead, 210 passes, 58 at low tide) | Same chain, unchanged. In this ria, layover from the steep banks degrades the raw DEM (NMAD 0.77 m, RMSE 3.27 m vs LiDAR HD); flat mudflats stay at NMAD 0.09 m against a consensus reference (LiDAR HD and Litto3D agreeing within 0.5 m). A fixed filtering rule (predicted σ ≤ 0.3 m, cells classified as wet) gives RMSE 1.02 m on 51 % of the flats (Arcachon: 0.28 m on 82 %). **Partly feasible.** |
-| **Per-pixel uncertainties** (PIXC `dheight_dphase × phase_noise_std`, Raster `wse_uncert`) | Informative (the observed error rises monotonically with σ) but underestimated: observed² = (0.76 σ)² + (0.35 m)² at Arcachon. Filtering at σ ≤ 0.15 m lowers the Arcachon RMSE from 0.53 to 0.34 m (86 % coverage). Raster `wse_uncert` is exact at pixel level (scatter 8.7 vs 8.6 cm), but levels have a 5.4-cm floor that does not average out. |
-| **Second reference: Litto3D** (SHOM/IGN, open download) | Agrees with LiDAR HD at Arcachon (median −0.5 cm, NMAD 6 cm): the −9 cm SWOT bias is not a reference artefact. At Brest the two surveys disagree (RMSE 4.1 m: water at flight, 2011 vs 2021): the reference itself is uncertain. |
-| **Time series** (three periods, null test, 1-km block bootstrap) | Detectable change 0.34 m (Arcachon) and 0.49 m (Brest) per 50-m cell; 4–5 % of cells significant between periods, i.e. the false-alarm rate: no morphological change above noise in 2023–2026. A common −2 cm shift is within the per-track biases. |
-| **Link with Hytech products: Sentinel-2 bathymetry calibrated by SWOT** | At Arcachon (11 scenes), calibrating the log-ratio SDB with SWOT intertidal depths is as good as calibrating with Litto3D (r 0.58 vs 0.66); NMAD 0.25 m at 1–2 m depth, saturation beyond 2–3 m (turbid water); seamless junction with the SWOT DEM (median −3 cm). Not feasible at Brest (optical limit). |
-| **Production** | 52 MB per PIXC acquisition (17 × less than whole granules); ~35 acquisitions per site and year, 1.8 GB, < 2 CPU-minutes; 30 sites ≈ 54 GB and 19 download thread-hours per year. |
-
-Details: report Section 6 ([FR](report/rapport_fr.pdf) · [EN](report/report_en.pdf)), equations 16–23 in the methods
-annex. All numbers come from `results/tables/key_numbers_extensions.json`.
-
-| Brest: SWOT DEM vs LiDAR HD | Extensions at a glance |
-|---|---|
-| ![](results/figures/e1_brest_dem_maps_en.png) | ![](results/figures/p1_extensions_en.png) |
-
-## Repository layout
-
-- `src/swot_coastal/`: reusable, tested package.
-  - `granules`: CMR search, one granule per acquisition.
-  - `opendap`: server-side subsetting via OPeNDAP/Hyrax.
-  - `quality`: bit-flag decoding.
-  - `pixc`: corrections and filters.
-  - `datum`: RAF20 → NGF-IGN69.
-  - `tide`: REFMAR access and quality control.
-  - `gridding`: robust binning.
-  - `intertidal`: direct heights, waterline, isotonic calibration.
-  - `estuary`: along-channel profiles and slopes.
-  - `sentinel2`: NDWI masks.
-  - `reference`: IGN LiDAR HD.
-  - `stats`: validation statistics.
-  - `uncertainty`: predicted vs observed uncertainties, weighted median.
-  - `litto3d`: Litto3D download (SHOM INSPIRE) and 10-m aggregation.
-  - `bathymetry`: log-ratio satellite-derived bathymetry.
-  - `progress`: resumable state.
-- `scripts/`: numbered steps.
-  - `01`–`06`: data acquisition.
-  - `10`–`12`: axis 1.
-  - `20`: axis 2.
-  - `07`: Litto3D; `13`–`16`: uncertainties, SDB, second reference, time series.
-  - `30`–`35`: figures, diagram, key numbers, production costs and LaTeX tables.
-  - `diagnostics/`: open-water check, layover and filter diagnostics.
-  - `run_service.sh`: runs a step as a memory-capped `systemd --user` service.
-- `config/sites.yaml`: sites, passes, tide gauges, validation domain.
-- `results/tables`, `results/figures`: all results; figures and text numbers are generated from the tables.
-- `report/`, `poster/`, `docs/`: LaTeX sources and PDFs, architecture notes.
-
-## Reproduce
-
-```bash
-pip install .                                  # or: pip install ".[dev]" for tests and ruff
-export SWOT_COASTAL_DATA=/path/to/data         # heavy data, never versioned
-# Earthdata credentials: machine urs.earthdata.nasa.gov in ~/.netrc (read by earthaccess)
-python scripts/01_inventory.py
-scripts/run_service.sh swot-pixc scripts/02_fetch_pixc.py arcachon   # resumable, prints i/N
-python scripts/03_fetch_tides.py
-python scripts/04_fetch_reference.py arcachon
-python scripts/05_fetch_raster.py gironde
-python scripts/06_fetch_s2.py arcachon
-python scripts/10_axis1_passes.py arcachon && python scripts/11_axis1_dem.py arcachon && python scripts/12_axis1_s2.py arcachon
-python scripts/20_axis2_estuary.py gironde
-python scripts/07_fetch_litto3d.py arcachon naq2020
-python scripts/13_uncertainty.py arcachon brest gironde && python scripts/15_second_reference.py arcachon
-python scripts/16_temporal.py arcachon 3 && python scripts/14_sdb.py arcachon
-python scripts/30_figures.py en && python scripts/31_architecture.py en && python scripts/32_values.py
-python scripts/33_production.py && python scripts/34_figures_extensions.py en && python scripts/35_values_extensions.py
-pytest -q
+```console
+$ swot-coastal sites
+site       axis  bbox (lon/lat)                     description
+arcachon      1  -1.28 44.58 -0.99 44.78            Arcachon Bay (Bassin d'Arcachon)
+brest         1  -4.60 48.26 -4.15 48.45            Rade de Brest (Brittany)
+gironde       2  -1.12 44.84 -0.50 45.66            Gironde estuary and tidal Garonne
+$ swot-coastal summary arcachon
+arcachon: 112 PIXC passes, 35 at low tide (<= +0.0 m NGF-IGN69), 46763 validation cells of 50 m
+product                          reference           n  median   NMAD   RMSE  cover
+SWOT direct, 50 m                LiDAR HD        45810   -0.09   0.15   0.53  98.0%
+SWOT filtered, 50 m              LiDAR HD        38394   -0.09   0.13   0.28  82.1%
+S2 waterline + gauge, 10 m       LiDAR HD       955654   -0.10   0.16   0.47  82.7%
+S2 frequency (SWOT cal.), 10 m   LiDAR HD      1005209   -0.06   0.17   0.43  87.0%
+$ swot-coastal summary gironde
+gironde: 198 Raster acquisitions, 768 gauge match-ups
+product                          reference           n  median   NMAD   RMSE  cover
+water level, 100 m Raster        tide gauges       768   -0.04   0.06   0.12
+surface slope (cm/km)            gauge slopes      145   -0.02   0.18   0.21
 ```
 
-## Data and references
+Run a processing step as a memory-capped user service and follow its progress (the log is in French):
 
-SWOT L2 HR PIXC and Raster, version D (NASA/CNES, PO.DAAC); REFMAR tide gauges (SHOM and partners);
-IGN LiDAR HD and RAF20 (Licence Ouverte Etalab 2.0); SHOM/IGN Litto3D Nouvelle-Aquitaine 2020–2022 and Finistère 2014 (open licence); Copernicus Sentinel-2 L2A Collection 1 (ESA/EU, via
-Earth Search). Methods follow Fu et al. (2024, GRL), Salameh et al. (2024, RSE), Sun et al. (2025, GRL)
-the waterline method of Mason et al. (1995, GRL) and the log-ratio bathymetry of Stumpf et al. (2003, L&O) and Caballero & Stumpf (2020, Remote Sensing).
+```console
+$ export SWOT_COASTAL_DATA=/data/swot_coastal
+$ scripts/run_service.sh swot-pixc-brest scripts/02_fetch_pixc.py brest --workers 2
+started swot-pixc-brest ; log: /data/swot_coastal/logs/swot-pixc-brest.log
+$ tail -n 2 /data/swot_coastal/logs/swot-pixc-brest.log
+[PIXC brest] 201/202   83.4 min écoulées, ~  0.4 min restantes  SWOT_L2_HR_PIXC_060_169_...
+[PIXC brest] 202/202   83.9 min écoulées, ~  0.0 min restantes  SWOT_L2_HR_PIXC_060_169_...
+```
 
-Sibling studies by the same author that use the `nisar_s1` package:
-[nisar-s1-forest-france](https://github.com/mamadou-g-diallo/nisar-s1-forest-france),
-[nisar-s1-mangroves-senegal](https://github.com/mamadou-g-diallo/nisar-s1-mangroves-senegal).
+The full sequence of steps is described in [doc/reproduce.md](doc/reproduce.md).
 
-License: Apache-2.0.
+Results
+-------
+
+Period July 2023 – December 2026. Errors are SWOT (or Sentinel-2) minus the reference; NMAD is the
+robust spread (1.4826 × median absolute deviation).
+
+On the open mudflats of Arcachon, the direct SWOT DEM at 50 m has a median error of −0.09 m, an NMAD
+of 0.15 m (0.11 m on flat mudflats) and an RMSE of 0.53 m driven by channel banks, dykes and salt
+marshes. Filtering on the predicted uncertainty and on the PIXC classification brings the RMSE to
+0.28 m over 82 % of the flats. In the Brest roadstead, a ria, layover from the steep banks degrades the
+raw DEM (RMSE 3.27 m); flat mudflats stay at an NMAD of 0.09 m against the cells where LiDAR HD and
+Litto3D agree, and the filtered DEM reaches an RMSE of 1.02 m over half of the flats. On the Gironde,
+water levels agree with six gauges within 0.06 m (NMAD) and surface slopes with r = 0.993 and an error
+of 0.18 cm/km.
+
+The per-pixel SWOT uncertainty ranks the errors well but misses a floor of 0.35 m (PIXC) and 5 cm
+(Raster) that does not average out. No morphological change above 0.34 m per 50-m cell is detected
+between 2023 and 2026. At Arcachon, a Sentinel-2 bathymetry calibrated on SWOT tidal-flat depths is as
+good as one calibrated on Litto3D (NMAD 0.25 m at 1–2 m depth) and saturates beyond 2–3 m in this
+turbid water.
+
+Both applications are judged feasible on open flats and estuaries, and only partly in rias. The report
+([French](report/rapport_fr.pdf), [English](report/report_en.pdf)) gives the methods, the error budget
+and the limits; the [A0 poster](poster/poster_swot_fr.pdf) summarises them.
+
+Requirements
+------------
+
+ * Python 3.11 or 3.12 and the dependencies declared in `pyproject.toml`
+ * A NASA Earthdata account in `~/.netrc` for the SWOT steps
+ * Optional: `7z` (Litto3D), `lualatex` (report, poster), `systemd --user` (long runs)
+
+Repository layout
+-----------------
+
+    src/swot_coastal/   package: access, quality, corrections, datum, tides, gridding,
+                        intertidal, estuary, uncertainty, litto3d, bathymetry, stats, cli
+    scripts/            numbered processing steps (01-35) and diagnostics/
+    config/sites.yaml   sites, passes, tide gauges, validation domains
+    tests/              unit tests (pytest), no network or data needed
+    results/            tables and figures produced by the steps
+    doc/                installation, data access, reproduction, architecture, methods
+    report/, poster/    LaTeX sources and PDFs
+
+Citation
+--------
+
+If you use this code or its results, please cite it with the metadata in [CITATION.cff](CITATION.cff).
+The methods build on Fu et al. (2024, GRL), Salameh et al. (2024, RSE), Sun et al. (2025, GRL),
+Mason et al. (1995, GRL), Stumpf et al. (2003, L&O) and Caballero & Stumpf (2020, Remote Sensing);
+see [doc/methods.md](doc/methods.md).
+
+The sibling studies [nisar-s1-forest-france](https://github.com/mamadou-g-diallo/nisar-s1-forest-france)
+and [nisar-s1-mangroves-senegal](https://github.com/mamadou-g-diallo/nisar-s1-mangroves-senegal) use
+the `nisar_s1` package.
+
+License
+-------
+
+swot-coastal is distributed under the Apache License 2.0; see `LICENSE` and `NOTICE`. The input data
+keep their own licences, listed in [doc/data.md](doc/data.md).
+
+Acknowledgements
+----------------
+
+SWOT data are provided by NASA and CNES through PO.DAAC; tide-gauge data by SHOM and its REFMAR
+partners; LiDAR HD and RAF20 by IGN; Litto3D by SHOM and IGN; Sentinel-2 by the Copernicus programme.
+Code development was assisted by an AI coding tool; scientific choices, site selection and validation
+were reviewed by the author.

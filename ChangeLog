@@ -1,0 +1,65 @@
+2026-12-18 Mamadou Galy Diallo <galy.quantum@gmail.com>
+
+	* Version 0.2.0. Extensions requested by the internship call; the
+	main changes are listed below.
+
+	* config: add the Brest roadstead (passes 070, 169, 376, 475; REFMAR
+	gauge 3) as a second tidal-flat site.
+
+	* pixc: add dheight_dphase to the subset variables and
+	height_uncertainty() (phase noise propagated to height).
+
+	* uncertainty: new module. Sigma of a cell median, normalised errors,
+	reliability tables, fit of a scale factor and an error floor,
+	weighted median.
+
+	* litto3d: new module. Selection, resumable download and MD5 check of
+	the SHOM INSPIRE packages, 1-m DTM extraction, 10-m aggregation.
+
+	* bathymetry: new module. Stumpf (blue/green) and Caballero-Stumpf
+	(green/red) log-ratio depths, robust linear calibration.
+
+	* sentinel2: read_reflectance(); tiles of one acquisition are merged.
+
+	* intertidal: combine_passes() keeps float32 stacks (memory).
+
+	* scripts: 07 (Litto3D), 13 (uncertainty calibration), 14 (bathymetry
+	calibrated by SWOT), 15 (second reference, consensus cells), 16
+	(period DEMs, null test), 33 (production costs), 34-35 (figures and
+	values of the extensions); filtered DEM variant in 11; axis-1 tables
+	suffixed by site; diagnostics/ (open water, layover, filters).
+
+	* cli: new swot-coastal command (sites, summary).
+
+	* doc: docs/ renamed doc/ with install, data, reproduce, index;
+	French notes under doc/fr/. Methods annex extended to 23 equations.
+
+	* report, poster: section on the extensions, extended verdict.
+
+2026-12-17 Mamadou Galy Diallo <galy.quantum@gmail.com>
+
+	* Version 0.1.0. First complete feasibility study.
+
+	* granules, opendap: CMR search, one granule per acquisition,
+	server-side subsetting with OPeNDAP Hyrax (the PO.DAAC download
+	server returned HTTP 502).
+
+	* quality, pixc, datum: geolocation_qual decoding by flag name;
+	solid-earth, load and pole tides removed; NGF-IGN69 through RAF20.
+
+	* tide: REFMAR access, ZH to IGN69, cleaning of frozen plateaus,
+	spikes, bursts and isolated samples.
+
+	* gridding, intertidal, reference, stats: robust binning, emergence
+	test, waterline and SWOT-calibrated inundation frequency, LiDAR HD
+	reader, validation statistics.
+
+	* estuary: along-channel profiles and Theil-Sen slopes.
+
+	* scripts: steps 01-06, 10-12 (Arcachon), 20 (Gironde), 30-32.
+
+	* doc, report, poster: architecture note, methods annex with 15
+	equations, reports in French and English, A0 poster.
+
+	* tests: unit tests and continuous integration (ruff, pytest on
+	Python 3.11 and 3.12).

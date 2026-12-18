@@ -1,0 +1,3 @@
+include README.md ChangeLog CONTRIBUTING.md CITATION.cff LICENSE NOTICE
+recursive-include config *.yaml
+recursive-include tests *.py
