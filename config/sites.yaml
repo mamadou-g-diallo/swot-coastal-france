@@ -27,6 +27,10 @@ arcachon:
     - [-1.2201, 44.6629]
   low_tide_max_ign69: 0.0   # passes used for the direct DEM (tide level at or below this value)
   emerged_margin_m: 0.30
+  sdb:                       # Sentinel-2 bathymetry calibrated by SWOT (step 14): scenes near high tide
+    min_tide_ign69: 1.0      # S2 (~11 UTC) never sees more than +1.8 m at Eyrac
+    max_cloud: 40
+    max_scenes: 12
   sentinel2:
     start: "2023-07-26"
     end: "2026-12-15"
@@ -48,8 +52,11 @@ brest:
   reference: lidarhd
   intertidal_range_ign69: [-3.6, 4.3]   # observed extremes at Brest, July 2023 - Dec. 2026
   mean_sea_level_ign69: 0.45
-  validation_low_ign69: -3.0            # lowest LiDAR elevation kept in the validation domain
-  flight_water_max_ign69: -0.5          # flat LiDAR surfaces below this level = water at flight
+  # LiDAR HD and Litto3D agree above -1 m (median 0-11 cm); below, the LiDAR HD flight saw water over the
+  # lower flats (flat surfaces at -2.5..-1.25 m): LiDAR HD validation from -1 m as at Arcachon, the lower
+  # flats (-3.6..-1 m) are checked against Litto3D (bathymetric channel), step 15
+  validation_low_ign69: -1.0
+  flight_water_max_ign69: -0.9
   # rade interior (excludes the Goulet and the outer Iroise coast, where the open-sea swell acts)
   lagoon_polygon:
     - [-4.540, 48.430]
@@ -62,6 +69,10 @@ brest:
   sensitivity_tide_levels: [-2.5, -2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 9.9]
   low_tide_max_ign69: -0.5  # lower ~40 % of the tidal range, as at Arcachon (0.0 m for [-2.1, 2.9])
   emerged_margin_m: 0.30
+  sdb:                      # Sentinel-2 passes at ~11 UTC rarely meet high water at Brest: relaxed selection
+    min_tide_ign69: 1.5
+    max_cloud: 40
+    max_scenes: 12
   sentinel2:
     start: "2023-07-26"
     end: "2026-12-15"

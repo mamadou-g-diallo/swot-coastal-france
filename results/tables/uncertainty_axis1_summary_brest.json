@@ -1,0 +1,80 @@
+{
+ "site": "brest",
+ "n_passes": 58,
+ "passes_without_sigma": [],
+ "n_cell_obs": 138233,
+ "datum_bias_removed": -0.04397200793027878,
+ "sigma_pred_median": 0.5461674332618713,
+ "sigma_pix_median": 0.596830427646637,
+ "obs_nmad": 0.9798085629872382,
+ "obs_rmse": 4.7692822136936925,
+ "internal_pixel_scatter_over_sigma_pix": 1.2729253768920898,
+ "fit_nmad": {
+  "scale": 0.9979315161234743,
+  "floor": 0.9219832507742776,
+  "n_classes": 8
+ },
+ "fit_rmse": {
+  "scale": 3.200091207221651,
+  "floor": 2.8606908435444027,
+  "n_classes": 8
+ },
+ "z_raw": {
+  "n": 138233,
+  "nmad_z": 2.1588003575626065,
+  "std_z": 6.838064212883367,
+  "within_1sigma": 0.3896754031237114,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.6005584773534539,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.7292035910383193,
+  "gauss_3sigma": 0.9973
+ },
+ "z_calibrated": {
+  "n": 138233,
+  "nmad_z": 0.8058694747814499,
+  "std_z": 3.034128549018447,
+  "within_1sigma": 0.677074215274211,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.8436480435207223,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.9055941779459319,
+  "gauss_3sigma": 0.9973
+ },
+ "dem_sigma_median": 0.9653474631204625,
+ "dem_z": {
+  "n": 7254,
+  "nmad_z": 0.7654904360050246,
+  "std_z": 2.6802382512172085,
+  "within_1sigma": 0.7014061207609594,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.8715191618417425,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.9285911221395092,
+  "gauss_3sigma": 0.9973
+ },
+ "dem_sigma_indep_median": 0.42105649646626153,
+ "dem_z_indep": {
+  "n": 7254,
+  "nmad_z": 1.6040426829711918,
+  "std_z": 4.892255264774461,
+  "within_1sigma": 0.47684036393713813,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.6858285084091535,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.8089330024813896,
+  "gauss_3sigma": 0.9973
+ },
+ "dem_sigma_empirical_median": 0.2367980717993776,
+ "dem_z_empirical": {
+  "n": 6816,
+  "nmad_z": 3.1887916961831713,
+  "std_z": 85.62404890853747,
+  "within_1sigma": 0.2536678403755869,
+  "gauss_1sigma": 0.6827,
+  "within_2sigma": 0.47403169014084506,
+  "gauss_2sigma": 0.9545,
+  "within_3sigma": 0.628080985915493,
+  "gauss_3sigma": 0.9973
+ }
+}

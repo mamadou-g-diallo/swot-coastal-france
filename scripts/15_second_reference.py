@@ -61,8 +61,19 @@ common = dom50 & np.isfinite(lit50)
 out["swot_vs_lidarhd_common"] = add("swot_minus_lidarhd_common", dem1, ref50, common)
 out["swot_vs_litto3d_common"] = add("swot_minus_litto3d_common", dem1, lit50, common)
 add("swot_minus_litto3d_common_flat", dem1, lit50, common & (relief50 < 0.1))
+# 2b. consensus reference: cells where the two LiDAR surveys agree within 0.5 m (both saw the same ground,
+# no water at either flight, no change between the surveys); reference = mean of the two
+cons = common & (np.abs(ref50 - lit50) < 0.5)
+refc = 0.5 * (ref50 + lit50)
+out["consensus_fraction_of_domain"] = float(cons.sum() / max(1, common.sum()))
+out["swot_vs_consensus"] = add("swot_minus_consensus", dem1, refc, cons)
+if "demf" in sw.files:
+    out["swot_filtered_vs_consensus"] = add("swot_filtered_minus_consensus", sw["demf"], refc, cons)
+    out["swot_filtered_vs_lidarhd"] = add("swot_filtered_minus_lidarhd_common", sw["demf"], ref50, common)
+add("swot_minus_consensus_flat", dem1, refc, cons & (relief50 < 0.1))
 # 3. cells without LiDAR HD validation (water at the HD flight) but inside the intertidal range in Litto3D
-lag = np.isfinite(dem1) & ~dom50 & np.isfinite(lit50) & (lit50 >= LO) & (lit50 <= HI)
+# lower bound: lowest astronomical tide (the LiDAR HD domain starts at LO, Litto3D sees below it)
+lag = np.isfinite(dem1) & ~dom50 & np.isfinite(lit50) & (lit50 >= s["intertidal_range_ign69"][0]) & (lit50 <= HI)
 if "lagoon_polygon" in s:
     from shapely import contains_xy
     from shapely.geometry import Polygon

@@ -1,0 +1,236 @@
+% Extensions (gaps filled) -- included by report_en.tex. Numbers: values_ext_en.tex (scripts/35).
+\section{Extensions: a Brittany site, uncertainties, second reference, time series, link with bathymetry}\label{sec:ext}
+
+\subsection{A Brittany tidal flat: the Brest roadstead}
+\paragraph{Site selection.} Four sites near Plouzané were compared on three criteria: SWOT passes, a
+REFMAR tide gauge tied to IGN69, and a LiDAR reference. The sites were the Brest roadstead, the Bay of
+Morlaix, the Bay of Saint-Brieuc and the Mont-Saint-Michel Bay. The Brest roadstead meets all three:
+\begin{itemize}
+\item \vBRninv{} PIXC acquisitions, on passes 070, 169, 376 and 475;
+\item the Brest gauge, inside the roadstead itself;
+\item IGN LiDAR HD and SHOM Litto3D Finistère.
+\end{itemize}
+Morlaix has no tied gauge: Roscoff is at the entrance and Morlaix-Vigicrues is not tied. For the
+Mont-Saint-Michel Bay, the nearest tied gauge is Saint-Malo, 40\,km away, while the tide is amplified
+inside the bay. The chain was applied \emph{unchanged}. Only two site parameters differ: the low-tide
+threshold, set to $-$0.5\,m IGN69 (40\,\% of the tidal range, as at Arcachon), and the validation
+domain.
+
+\paragraph{Chain check.} Over the open water of the roadstead, SWOT minus the gauge level has a median
+of $-$3 to $-$4\,cm for every tile. The datum conversion and the timing are therefore correct. LiDAR HD
+and Litto3D agree above $-$1\,m, with a median difference of 0 to 11\,cm. Below that level, the LiDAR HD
+flight saw water over the lower flats. The LiDAR HD domain therefore starts at $-$1\,m, as at Arcachon,
+and the lower flats are checked against Litto3D, whose bathymetric channel sees the bottom.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e1_brest_dem_maps_en.png}
+\caption{Brest roadstead: SWOT 50-m DEM (\vBRnlow{} low-tide passes), LiDAR HD and difference.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{e2_sites_comparison_en.png}
+\caption{Comparison of the two sites: a) error versus position in the tidal range; b) global
+statistics of the direct SWOT DEM.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Direct SWOT DEM (50\,m) versus LiDAR HD at both sites. ``Flat NMAD'': cells with a sub-cell
+relief below 0.1\,m.}\label{tab:sites}
+\input{table_sites_en.tex}
+\end{table}
+
+\paragraph{Result.} Over the whole of the flats, the Brest DEM is much worse than the Arcachon one:
+\begin{itemize}
+\item median \vBRmed\,m, NMAD \vBRnmad\,m and RMSE \vBRrmse\,m;
+\item \vBRgtOne\,\% of cells beyond 1\,m (Table~\ref{tab:sites}).
+\end{itemize}
+On flat mudflats, however, the NMAD is \vBRflatNmad\,m, the same as at Arcachon.
+
+The diagnosis separates two causes.
+\begin{enumerate}
+\item \textbf{The geomorphology.} The roadstead is a ria. Its flats are narrow, fragmented, often
+  rocky, and lined with steep slopes. Within 100\,m, \vFBlowRelief\,\% of the Brest cells have no land
+  higher than 2\,m above the highest astronomical tide, against \vFAlowRelief\,\% at Arcachon.
+  Conversely, \vFBhills\,\% of the Brest cells have a hill higher than 20\,m within 500\,m, against
+  \vFAhills\,\% at Arcachon. The SWOT error grows with this nearby relief. This is the signature of
+  layover: at the same distance from the radar, the echo of a slope mixes with that of the flat.
+\item \textbf{The reference itself.} LiDAR HD and Litto3D agree within 0.5\,m on only
+  \vFBconsFrac\,\% of the domain. The differences come from water at flight time, ten years between the
+  surveys and harbour works. Against the \emph{consensus reference} (the cells where both surveys agree
+  within 0.5\,m), the Brest DEM has an NMAD of \vFBconsNmad\,m and an RMSE of \vFBconsRmse\,m. On flat
+  mudflats it reaches an NMAD of \vFBconsFlatNmad\,m and an RMSE of \vFBconsFlatRmse\,m.
+\end{enumerate}
+
+\paragraph{Filtered variant.} A fixed rule, identical for both sites, was added:
+\begin{itemize}
+\item in each pass, keep the cells whose predicted uncertainty $\sigma$ is at most 0.3\,m
+  (Section~\ref{sec:unc});
+\item keep the cells that the PIXC classifies as ``water'', i.e. wet, Ka-bright mud, in the majority of
+  the passes where they emerge.
+\end{itemize}
+The results:
+\begin{itemize}
+\item Arcachon: NMAD \vFAnmad\,m, RMSE \vFArmse\,m, coverage \vFAcov\,\% (\vFAgt\,\% of cells beyond
+  1\,m);
+\item Brest: NMAD \vFBnmad\,m, RMSE \vFBrmse\,m, coverage \vFBcov\,\%;
+\item against the consensus reference: RMSE \vFAconsFRmse\,m at Arcachon and \vFBconsFRmse\,m at Brest.
+\end{itemize}
+\emph{In short, the approach transfers well to open mudflats; in a ria it is valid for only half of the
+flats, and with explicit filtering.} Both Sentinel-2 methods confirm this. At Brest, over
+\vBRnsTwo{} scenes, the waterline with a gauge gives an NMAD of \vBRWLnmad\,m and an RMSE of
+\vBRWLrmse\,m. The inundation frequency calibrated by the filtered SWOT DEM gives an NMAD of
+\vBRCALnmad\,m and an RMSE of \vBRCALrmse\,m.
+
+\subsection{SWOT per-pixel uncertainties}\label{sec:unc}
+\paragraph{Method.} For the PIXC, the random uncertainty of a pixel is
+$\sigma_h = |\partial h/\partial\phi|\cdot\sigma_\phi$. It is computed from the variables
+\texttt{dheight\_dphase} and \texttt{phase\_noise\_std}, which were re-extracted for the
+\vNpassArc{} Arcachon passes. For the median of the $n$ pixels of a cell it becomes
+$\sigma = \sqrt{\pi/2}\,\sqrt{\overline{\sigma_h^2}/n}$, assuming independent pixels. For the Raster,
+\texttt{wse\_uncert} is used. The calibration is tested against the errors measured against LiDAR and
+the gauges, after removing the median bias, which is a datum matter. Three tools are used:
+\begin{itemize}
+\item a reliability diagram, comparing observed and predicted error by class of $\sigma$;
+\item the fit $\sigma_\text{obs}^2 = (a\,\sigma)^2 + b^2$, where $a$ is a scale factor and $b$ a floor
+  that the prediction ignores;
+\item the distribution of the normalised errors $z = e/\sigma$, which should put 68\,\% of values
+  below 1 and 95\,\% below 2.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e3_uncertainty_en.png}
+\caption{a) Reliability of the PIXC uncertainty: observed error versus predicted $\sigma$, fit
+$(a,b)$. b) Observed error and predicted $\sigma$ versus cross-track distance. c) Raster (Gironde): the
+pixel scatter follows \texttt{wse\_uncert}, but the error of the median against the gauges is dominated
+by a floor.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\linewidth]{e4_uncertainty_filtering_en.png}
+\caption{Using $\sigma$: filtering cells on their predicted $\sigma$, or weighting the median.}
+\end{figure}
+
+\paragraph{PIXC (axis 1).}
+\begin{itemize}
+\item \textbf{$\sigma$ is informative.} At both Arcachon and Brest, the observed error grows steadily
+  with $\sigma$, class after class (Table~\ref{tab:unc}). Inside a cell, the pixel scatter is
+  \vUApixRatio{} times the announced $\sigma_h$: at pixel level, the phase noise is correctly, even
+  conservatively, estimated.
+\item \textbf{$\sigma$ underestimates the total error.} The median $\sigma$ of a cell is \vUAsigPred\,m,
+  for an observed error of \vUAobsNmad\,m in NMAD. Only \vUAzRawOne\,\% of the normalised errors are
+  below 1, instead of 68\,\%. The fitted model is $a$ = \vUAscale{} and $b$ = \vUAfloor\,m. With it,
+  the proportion becomes \vUAzCalOne\,\% within 1$\sigma$ and \vUAzCalTwo\,\% within 2$\sigma$. The
+  floor $b$ gathers the errors the prediction ignores: geolocation, classification, sub-cell relief and
+  layover.
+\item \textbf{The limits of $\sigma$ depend on the swath position and on the site.} Near nadir (below
+  5\,km), the error reaches \vUAnadirNmad\,m while $\sigma$ is only \vUAnadirSig\,m: these errors are not
+  represented. At the outer edge of the swath, $\sigma$ follows the increase well. At Brest, $\sigma$ is
+  four times higher (\vUBsigPred\,m) and the floor is \vUBfloor\,m: $\sigma$ does flag the difficult
+  terrain.
+\item \textbf{Usefulness.} Filtering cells at $\sigma \le$ 0.15\,m lowers the Arcachon DEM RMSE from
+  \vUAbaseRmse{} to \vUAfRmse\,m and the share of errors beyond 1\,m from \vUAbaseGt{} to \vUAfGt\,\%,
+  while keeping \vUAfCov\,\% of the coverage. At Brest, the same filter lowers the RMSE from
+  \vUBbaseRmse{} to \vUBfRmse\,m, but keeps only \vUBfCov\,\% of the coverage. The median weighted by
+  $1/\sigma^2$ helps little (RMSE \vUAwRmse\,m): filtering is more effective than weighting.
+\item \textbf{Uncertainty of the multi-pass DEM.} Assume the floor is systematic for a given cell, so
+  that it does not average out between passes. The median uncertainty of the DEM is then
+  \vUAdemSig\,m, and \vUAdemTwo\,\% of the errors fall within 2$\sigma$. The core of the distribution is
+  conservative: \vUAdemOne\,\% of the errors fall within 1$\sigma$. This is the uncertainty to publish
+  with the DEM, as a 95\,\% bound.
+\end{itemize}
+
+\paragraph{Raster (axis 2).} At pixel level, \texttt{wse\_uncert} is well calibrated: the scatter of
+the pixels around their median is \vUGpixRatio{} times \texttt{wse\_uncert} (\vUGpix{} against
+\vUGwse\,cm). However, the median of the pixels within 3\,km of a gauge has a predicted uncertainty of
+\vUGsigPred\,cm if the pixels are assumed independent, while the real error is \vUGobsNmad\,cm. The
+error is therefore dominated by a floor of \vUGfloor\,cm that does not average out: spatially correlated
+errors (troposphere, roll and calibration), the offset between the gauge location and the SWOT area,
+and gauge errors. With this floor, the normalised errors are Gaussian: \vUGzCalOne\,\% fall within
+1$\sigma$ and \vUGzCalTwo\,\% within 2$\sigma$. The practical rule is therefore
+$\sigma_\text{level} \approx \sqrt{(\sigma_\text{median})^2 + (5\,\text{cm})^2}$.
+
+\begin{table}[H]\centering\small
+\caption{Reliability diagram of the PIXC uncertainty (50-m cells, low-tide passes, median bias
+removed).}\label{tab:unc}
+\input{table_uncert_en.tex}
+\end{table}
+
+\subsection{Second reference: Litto3D (SHOM/IGN)}
+\paragraph{Access.} Litto3D is under an open licence and can be downloaded freely from the SHOM INSPIRE
+service, as 7z packages of 5\,km $\times$ 5\,km containing 1-m DTMs. Two datasets were used: Litto3D
+Nouvelle-Aquitaine 2020--2022~\cite{litto3dnaq} and Litto3D Finistère 2014~\cite{litto3dfin}. Their
+WMS-R service only returns coloured images, even when values are requested: it cannot serve as an
+elevation reference. The \texttt{litto3d} module downloads the packages that touch the site, resuming
+interrupted downloads and checking the MD5. It then aggregates the DTMs to 10\,m and deletes the
+archives: 19 packages (32\,GB) for Arcachon, 34 for Brest.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{e5_litto3d_en.png}
+\caption{Differences between references, and of the SWOT DEM to each reference (50-m cells).}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Comparisons with Litto3D (m).}\label{tab:litto}
+\input{table_litto_en.tex}
+\end{table}
+
+\paragraph{Results.}
+\begin{itemize}
+\item \textbf{Arcachon.} The two references agree very well: LiDAR HD minus Litto3D has a median of
+  \vLARefMedian\,m and an NMAD of \vLARefNmad\,m over \vLARefN{} cells. The SWOT DEM gives the same
+  results against either (Table~\ref{tab:litto}). The $-$9\,cm bias therefore comes from SWOT or from the
+  datum chain, not from LiDAR HD. Litto3D adds \vLASwOutN{} cells of the lower flats, which were under
+  water during the LiDAR HD flight. There the SWOT DEM has a median of +\vLASwOutMedian\,m and an NMAD of
+  \vLASwOutNmad\,m: it is worse at the foot of the channels, where emersion is short.
+\item \textbf{Brest.} The references diverge: the RMSE of LiDAR HD minus Litto3D is \vLBRefRmse\,m.
+  The uncertainty of the reference is thus of the same order as the SWOT error. Validation must then use
+  the consensus reference (previous section). The lower flats, below $-$1\,m, cannot be measured by SWOT
+  in the ria: against Litto3D, the median difference there is +\vLBSwOutMedian\,m.
+\end{itemize}
+
+\subsection{Monitoring through time}
+\paragraph{Method.} The low-tide passes are split into three chronological periods with the same
+number of passes, so that the noise is comparable. A winter/summer split is added. Each period DEM is
+computed with the filtered variant.
+\begin{itemize}
+\item \textbf{Noise of a difference.} It is $\sigma_D = \sqrt{\sigma_1^2+\sigma_2^2}$, using only the
+  random calibrated part of $\sigma$: the floor, systematic for a given cell, cancels in a difference.
+\item \textbf{Null test.} Inside a single period, the passes are split 20 times at random into two
+  halves. The difference between these halves contains no real change, which gives an empirical
+  detection threshold.
+\item \textbf{Significant change.} A cell changes significantly if $|D|$ exceeds this threshold. The
+  median change of the domain is given with a confidence interval from a bootstrap by 1-km blocks, which
+  respects the spatial correlation of the errors.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e6_temporal_arcachon_en.png}
+\caption{Arcachon: a) difference between the last and the first period; b) cells with a significant
+change; c) significant share compared with the false-alarm rate, and median change with its 95\,\%
+confidence interval.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Changes between periods (filtered DEMs, 50-m cells).}\label{tab:temporal}
+\input{table_temporal_en.tex}
+\end{table}
+
+\paragraph{Results.}
+\begin{itemize}
+\item \textbf{The random part of $\sigma$ is not enough.} In the null test, \vTAfar\,\% of the cells
+  exceed 1.96$\sigma_D$ instead of 5\,\%. The empirical threshold is \vTAzn\,$\sigma_D$. The detectable
+  change per 50-m cell is therefore about \vTAmdc\,m at Arcachon and \vTBmdc\,m at Brest.
+\item \textbf{No detectable morphological change.} Between all pairs of periods, the share of cells
+  with a significant change is \vTAsigMin{} to \vTAsigMax\,\% at Arcachon and \vTBsigMin{} to
+  \vTBsigMax\,\% at Brest, i.e. the false-alarm rate. No erosion or accretion larger than about
+  35--50\,cm appears between 2023 and 2026 at the 50-m scale.
+\item \textbf{A domain-wide change that cannot be interpreted.} The median of the domain drops by
+  \vTAflMed\,cm at Arcachon and by \vTBflMed\,cm at Brest between the first and the last period. This
+  change, statistically significant, is common to both sites, which rules out a morphological
+  explanation. It is of the same order as the known systematic terms. Depending on the track, the bias
+  is \vTAbiasA\,cm (pass 113) or \vTAbiasB\,cm (pass 348), and the share of each track varies from one
+  period to the next. The processing versions (PGD/PID) differ by about 1\,cm. The Gironde water levels,
+  by contrast, stay stable within 1--2\,cm across years and versions. Monitoring volume changes of a few
+  centimetres would require correcting the per-track bias on stable surfaces.
+\item \textbf{Seasons.} The winter minus summer difference is nil: \vTAwsMed\,cm and \vTAwsSig\,\% of
+  significant cells at Arcachon.
+\end{itemize}
+
+\emph{In short, SWOT provides a tidal-flat DEM per period (about one year and ten low-tide passes at
+Arcachon). This DEM only detects changes of several decimetres: mobile banks, channels, beach
+nourishment. Fine seasonal monitoring of the mudflats is not achievable with the current products.}

@@ -5,6 +5,11 @@ logarithms of the blue and green reflectances::
 
     pSDB = ln(n R_blue) / ln(n R_green),     depth = m1 * pSDB - m0     (n = 1000)
 
+In turbid, shallow water the blue band saturates first; Caballero & Stumpf (2020) proposed the
+green/red ratio ``pSDBred = ln(n R_green) / ln(n R_red)`` for the 0-5 m range (variable turbidity).
+Both ratios are computed; the one used for a scene is the one best correlated with the SWOT
+calibration depths (no reference survey is used for this choice).
+
 The two coefficients are usually fitted on surveyed depths. Here they are fitted on
 *SWOT-derived* depths: on a Sentinel-2 scene acquired near high tide, the intertidal
 flats are submerged and their depth is ``tide_level - z_SWOT`` (SWOT intertidal DEM).

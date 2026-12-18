@@ -121,7 +121,7 @@ Z_wl_clean = np.where(err_rate <= 0.15, Z_wl, np.nan)
 
 # (b) frequency calibrated by SWOT direct DEM (50 m)
 sw = np.load(work / "axis1_swot_arrays.npz")
-dem50 = sw["dem1"]
+dem50 = sw["demf"] if "demf" in sw.files else sw["dem1"]  # filtered SWOT DEM (step 11) as calibration
 F50 = block_reduce(F, f, np.nanmean, 0.8)[: g50.ny, : g50.nx]
 lagoon50 = polygon_mask(g50, s["lagoon_polygon"])
 train = np.isfinite(F50) & np.isfinite(dem50) & lagoon50 & (F50 > 0.02) & (F50 < 0.98)

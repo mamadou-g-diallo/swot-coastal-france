@@ -1,0 +1,248 @@
+% Extensions (lacunes comblées) -- inclus par rapport_fr.tex. Nombres : ../poster/valeurs_ext.tex (scripts/35).
+\section{Extensions : site breton, incertitudes, seconde référence, suivi temporel, lien avec la bathymétrie}\label{sec:ext}
+
+\subsection{Un estran breton : la rade de Brest}
+\paragraph{Choix du site.} Quatre estrans proches de Plouzané ont été comparés selon trois critères :
+les passes SWOT, un marégraphe REFMAR rattaché à l'IGN69 et une référence LiDAR. Ces estrans sont la
+rade de Brest, la baie de Morlaix, la baie de Saint-Brieuc et la baie du Mont-Saint-Michel. La rade de
+Brest réunit les trois critères :
+\begin{itemize}
+\item \vBRninv{} acquisitions PIXC, sur les passes 070, 169, 376 et 475 ;
+\item le marégraphe de Brest, situé dans la rade elle-même ;
+\item le LiDAR HD de l'IGN et le Litto3D Finistère du SHOM.
+\end{itemize}
+La baie de Morlaix n'a pas de marégraphe rattaché : Roscoff est à l'entrée et Morlaix-Vigicrues n'est
+pas rattaché. Pour la baie du Mont-Saint-Michel, le marégraphe rattaché le plus proche est à
+Saint-Malo, à 40\,km, alors que la marée est amplifiée dans la baie. La chaîne a été appliquée
+\emph{sans modification}. Seuls deux paramètres de site changent : le seuil de marée basse, fixé à
+$-$0,5\,m IGN69 (soit 40\,\% du marnage, comme à Arcachon), et le domaine de validation.
+
+\paragraph{Contrôle de la chaîne.} Sur l'eau libre de la rade, la hauteur SWOT moins le niveau du
+marégraphe vaut $-$3 à $-$4\,cm en médiane pour toutes les tuiles. Le changement de référentiel et la
+datation sont donc corrects. Le LiDAR HD et Litto3D concordent au-dessus de $-$1\,m, avec un écart médian
+de 0 à 11\,cm. En dessous, le LiDAR HD a été acquis alors que de l'eau recouvrait le bas de l'estran. Le
+domaine LiDAR HD commence donc à $-$1\,m, comme à Arcachon, et le bas de l'estran est contrôlé avec
+Litto3D, dont le canal bathymétrique voit le fond.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e1_brest_dem_maps_fr.png}
+\caption{Rade de Brest : MNT SWOT à 50\,m (\vBRnlow{} passages de basse mer), LiDAR HD et écart.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{e2_sites_comparison_fr.png}
+\caption{Comparaison des deux estrans : a) erreur selon la position dans le marnage ; b) indicateurs
+globaux du MNT SWOT direct.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{MNT SWOT direct (50\,m) contre LiDAR HD sur les deux estrans. « NMAD plat » : cellules dont le
+relief interne est inférieur à 0,1\,m.}\label{tab:sites}
+\input{table_sites_fr.tex}
+\end{table}
+
+\paragraph{Résultat.} Sur l'ensemble de l'estran, le MNT de Brest est bien moins bon que celui
+d'Arcachon :
+\begin{itemize}
+\item écart médian de \vBRmed\m, NMAD de \vBRnmad\m{} et RMSE de \vBRrmse\m{} ;
+\item \vBRgtOne\,\% des cellules au-delà de 1\,m (tableau~\ref{tab:sites}).
+\end{itemize}
+Sur les vasières planes, en revanche, le NMAD vaut \vBRflatNmad\m, comme à Arcachon.
+
+Le diagnostic distingue deux causes.
+\begin{enumerate}
+\item \textbf{La géomorphologie.} La rade est une ria. Ses estrans sont étroits, fragmentés, souvent
+  rocheux, et bordés de versants raides. Dans un rayon de 100\,m, \vFBlowRelief\,\% des cellules de
+  Brest n'ont aucun relief terrestre de plus de 2\,m au-dessus des plus hautes mers, contre
+  \vFAlowRelief\,\% à Arcachon. À l'inverse, \vFBhills\,\% des cellules de Brest ont une colline de plus
+  de 20\,m à moins de 500\,m, contre \vFAhills\,\% à Arcachon. L'erreur SWOT croît avec ce relief
+  voisin. C'est la signature du repliement (\textit{layover}) : à même distance du radar, l'écho d'un
+  versant se mélange à celui de l'estran.
+\item \textbf{La référence elle-même.} LiDAR HD et Litto3D ne concordent à 0,5\,m près que sur
+  \vFBconsFrac\,\% du domaine. Les écarts viennent de l'eau au moment du vol, de dix ans d'écart entre les levés et de travaux
+  portuaires. Contre la \emph{référence consensus} (les cellules où les deux levés concordent à 0,5\,m
+  près, soit \vFBconsFrac\,\% du domaine), le MNT de Brest a un NMAD de \vFBconsNmad\m{} et un RMSE de
+  \vFBconsRmse\m. Sur les vasières planes, il atteint un NMAD de \vFBconsFlatNmad\m{} et un RMSE de
+  \vFBconsFlatRmse\m.
+\end{enumerate}
+
+\paragraph{Variante filtrée.} Une règle fixe, identique pour les deux sites, a été ajoutée :
+\begin{itemize}
+\item dans chaque passage, on garde les cellules dont l'incertitude prédite $\sigma$ est d'au plus
+  0,3\,m (section~\ref{sec:unc}) ;
+\item on garde les cellules que le PIXC classe « eau », c'est-à-dire de la vase humide et brillante en
+  bande Ka, dans la majorité des passages où elles émergent.
+\end{itemize}
+Les résultats :
+\begin{itemize}
+\item Arcachon : NMAD \vFAnmad\m, RMSE \vFArmse\m, couverture \vFAcov\,\% (\vFAgt\,\% des cellules
+  au-delà de 1\,m) ;
+\item Brest : NMAD \vFBnmad\m, RMSE \vFBrmse\m, couverture \vFBcov\,\% ;
+\item contre la référence consensus : RMSE \vFAconsFRmse\m{} à Arcachon et \vFBconsFRmse\m{} à Brest.
+\end{itemize}
+\emph{En résumé, l'approche transfère bien aux vasières ouvertes ; dans une ria, elle ne vaut que pour
+la moitié de l'estran et avec un filtrage explicite.} Les deux méthodes Sentinel-2 confirment ce
+constat. À Brest, sur \vBRnsTwo{} scènes, la ligne d'eau avec marégraphe donne un NMAD de
+\vBRWLnmad\m{} et un RMSE de \vBRWLrmse\m. La fréquence d'immersion calibrée par le MNT SWOT filtré
+donne un NMAD de \vBRCALnmad\m{} et un RMSE de \vBRCALrmse\m.
+
+\subsection{Incertitudes SWOT par pixel}\label{sec:unc}
+\paragraph{Méthode.} Pour le PIXC, l'incertitude aléatoire d'un pixel vaut
+$\sigma_h = |\partial h/\partial\phi|\cdot\sigma_\phi$. Elle se calcule à partir des variables
+\texttt{dheight\_dphase} et \texttt{phase\_noise\_std}, qui ont été extraites à nouveau pour les
+\vNpassArc{} passages d'Arcachon. Pour la médiane de $n$ pixels d'une cellule, elle devient
+$\sigma = \sqrt{\pi/2}\,\sqrt{\overline{\sigma_h^2}/n}$, en supposant les pixels indépendants. Pour le
+Raster, on utilise \texttt{wse\_uncert}. La calibration est testée contre les erreurs mesurées face au
+LiDAR et aux marégraphes, une fois retiré le biais médian, qui relève du référentiel. Trois outils sont
+employés :
+\begin{itemize}
+\item un diagramme de fiabilité, qui compare l'erreur observée à l'erreur prédite par classe de
+  $\sigma$ ;
+\item l'ajustement $\sigma_\text{obs}^2 = (a\,\sigma)^2 + b^2$, où $a$ est un facteur d'échelle et $b$
+  un plancher que la prédiction ignore ;
+\item la distribution des erreurs normalisées $z = e/\sigma$, qui doit placer 68\,\% des valeurs à
+  moins de 1 et 95\,\% à moins de 2.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e3_uncertainty_fr.png}
+\caption{a) Fiabilité de l'incertitude PIXC : erreur observée contre $\sigma$ prédit, ajustement
+$(a,b)$. b) Erreur observée et $\sigma$ prédit selon la distance à la trace au sol. c) Raster
+(Gironde) : la dispersion des pixels suit \texttt{wse\_uncert}, mais l'erreur de la médiane face aux
+marégraphes est dominée par un plancher.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\linewidth]{e4_uncertainty_filtering_fr.png}
+\caption{Usage de $\sigma$ : filtrer les cellules d'après leur $\sigma$ prédit, ou pondérer la
+médiane.}
+\end{figure}
+
+\paragraph{PIXC (axe 1).}
+\begin{itemize}
+\item \textbf{$\sigma$ est informatif.} À Arcachon comme à Brest, l'erreur observée croît
+  régulièrement avec $\sigma$, classe après classe (tableau~\ref{tab:unc}). À l'intérieur d'une cellule, la dispersion
+  des pixels vaut \vUApixRatio{} fois le $\sigma_h$ annoncé : au niveau du pixel, le bruit de phase est
+  donc correctement, voire prudemment, estimé.
+\item \textbf{$\sigma$ sous-estime l'erreur totale.} Le $\sigma$ médian d'une cellule est de
+  \vUAsigPred\m, pour une erreur observée de \vUAobsNmad\m{} en NMAD. Seules \vUAzRawOne\,\% des erreurs
+  normalisées sont à moins de 1, au lieu de 68\,\%. Le modèle ajusté vaut $a$ = \vUAscale{} et
+  $b$ = \vUAfloor\m. Avec lui, la proportion passe à \vUAzCalOne\,\% à moins de 1$\sigma$ et
+  \vUAzCalTwo\,\% à moins de 2$\sigma$. Le plancher $b$ regroupe les erreurs que la prédiction ignore :
+  géolocalisation, classification, relief interne et repliement.
+\item \textbf{Les limites de $\sigma$ dépendent de la position dans la fauchée et du site.} Au nadir
+  (moins de 5\,km), l'erreur atteint \vUAnadirNmad\m{} alors que $\sigma$ ne vaut que \vUAnadirSig\m{} :
+  ces erreurs ne sont pas représentées. Au bord extérieur de la fauchée, $\sigma$ suit bien la hausse.
+  À Brest, $\sigma$ est quatre fois plus élevé (\vUBsigPred\m) et le plancher vaut \vUBfloor\m :
+  $\sigma$ signale bien le terrain difficile.
+\item \textbf{Utilité.} Filtrer les cellules à $\sigma \le$ 0,15\,m fait passer le RMSE du MNT
+  d'Arcachon de \vUAbaseRmse{} à \vUAfRmse\m{} et la part d'erreurs supérieures à 1\,m de \vUAbaseGt{} à
+  \vUAfGt\,\%, en gardant \vUAfCov\,\% de la couverture. À Brest, le même filtre fait passer le RMSE de
+  \vUBbaseRmse{} à \vUBfRmse\m, mais ne garde que \vUBfCov\,\% de la couverture. La médiane pondérée par
+  $1/\sigma^2$ apporte peu (RMSE \vUAwRmse\m) : filtrer est plus efficace que pondérer.
+\item \textbf{Incertitude du MNT multi-passages.} On suppose que le plancher est systématique pour une
+  cellule donnée, donc qu'il ne se moyenne pas d'un passage à l'autre. L'incertitude médiane du MNT
+  vaut alors \vUAdemSig\m, et \vUAdemTwo\,\% des erreurs sont à moins de 2$\sigma$. Le cœur de la
+  distribution est prudent : \vUAdemOne\,\% des erreurs sont à moins de 1$\sigma$. C'est l'incertitude
+  à publier avec le MNT, en tant que borne à 95\,\%.
+\end{itemize}
+
+\paragraph{Raster (axe 2).} Au niveau du pixel, \texttt{wse\_uncert} est bien calibré : la dispersion
+des pixels autour de leur médiane vaut \vUGpixRatio{} fois \texttt{wse\_uncert} (\vUGpix{} contre
+\vUGwse\,cm). En revanche, la médiane des pixels à moins de 3\,km d'un marégraphe a une incertitude
+prédite de \vUGsigPred\,cm si l'on suppose les pixels indépendants, alors que l'erreur réelle est de
+\vUGobsNmad\,cm. L'erreur est donc dominée par un plancher de \vUGfloor\,cm, qui ne se moyenne pas :
+erreurs corrélées dans l'espace (troposphère, roulis et étalonnage), écart entre le point de mesure du
+marégraphe et la zone SWOT, erreurs du marégraphe. Avec ce plancher, les erreurs normalisées sont
+gaussiennes : \vUGzCalOne\,\% sont à moins de 1$\sigma$ et \vUGzCalTwo\,\% à moins de 2$\sigma$. La
+règle pratique est donc $\sigma_\text{niveau} \approx \sqrt{(\sigma_\text{médiane})^2 +
+(5\,\text{cm})^2}$.
+
+\begin{table}[H]\centering\small
+\caption{Diagramme de fiabilité de l'incertitude PIXC (cellules de 50\,m, passages de basse mer, biais
+médian retiré).}\label{tab:unc}
+\input{table_uncert_fr.tex}
+\end{table}
+
+\subsection{Seconde référence : Litto3D (SHOM/IGN)}
+\paragraph{Accès.} Litto3D est en licence ouverte et se télécharge librement auprès du service INSPIRE
+du SHOM, par paquets 7z de 5\,km $\times$ 5\,km contenant des MNT de 1\,m. Deux jeux ont été utilisés :
+Litto3D Nouvelle-Aquitaine 2020--2022~\cite{litto3dnaq} et Litto3D Finistère 2014~\cite{litto3dfin}.
+Leur service WMS-R ne renvoie que des images colorées, même quand on demande des valeurs : il ne peut
+pas servir de référence d'altitude. Le module \texttt{litto3d} télécharge les paquets qui touchent le
+site, en reprenant les téléchargements interrompus et en vérifiant le MD5. Il agrège ensuite les MNT à
+10\,m et supprime les archives : 19 paquets (32\,Go) pour Arcachon, 34 pour Brest.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{e5_litto3d_fr.png}
+\caption{Écarts entre références, et du MNT SWOT à chaque référence (cellules de 50\,m).}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Comparaisons avec Litto3D (m).}\label{tab:litto}
+\input{table_litto_fr.tex}
+\end{table}
+
+\paragraph{Résultats.}
+\begin{itemize}
+\item \textbf{Arcachon.} Les deux références concordent très bien : l'écart LiDAR HD moins Litto3D a
+  une médiane de \vLARefMedian\m{} et un NMAD de \vLARefNmad\m{} sur \vLARefN{} cellules. Le MNT SWOT
+  donne les mêmes résultats contre l'une ou l'autre (tableau~\ref{tab:litto}). Le biais de
+  $-$9\,cm vient donc bien de SWOT ou de la chaîne de référentiel, et non du LiDAR HD. Litto3D ajoute
+  \vLASwOutN{} cellules du bas de l'estran, qui étaient en eau lors du vol LiDAR HD. Le MNT SWOT y
+  présente un écart médian de +\vLASwOutMedian\m{} et un NMAD de \vLASwOutNmad\m : il est moins bon au
+  pied des chenaux, là où l'émersion est courte.
+\item \textbf{Brest.} Les références divergent : le RMSE de l'écart LiDAR HD moins Litto3D vaut
+  \vLBRefRmse\m. L'incertitude de la référence est donc de même ordre que l'erreur SWOT. Il faut alors
+  valider contre la référence consensus (section précédente). Le bas de l'estran, sous $-$1\,m, n'est
+  pas mesurable par SWOT dans la ria : contre Litto3D, l'écart médian y vaut +\vLBSwOutMedian\m.
+\end{itemize}
+
+\subsection{Suivi dans le temps}
+\paragraph{Méthode.} Les passages de basse mer sont répartis en trois périodes chronologiques qui
+comptent le même nombre de passages, pour que le bruit soit comparable. Une répartition hiver/été est
+faite en plus. Chaque MNT de période est calculé avec la variante filtrée.
+\begin{itemize}
+\item \textbf{Bruit d'une différence.} Il vaut $\sigma_D = \sqrt{\sigma_1^2+\sigma_2^2}$, avec la seule
+  partie aléatoire calibrée de $\sigma$ : le plancher, systématique pour une cellule donnée, s'annule
+  dans une différence.
+\item \textbf{Test nul.} À l'intérieur d'une même période, les passages sont répartis 20 fois au hasard
+  en deux moitiés. La différence entre ces moitiés ne contient aucun changement réel, ce qui donne un
+  seuil de détection empirique.
+\item \textbf{Changement significatif.} Une cellule change significativement si $|D|$ dépasse ce seuil.
+  Le changement médian du domaine est donné avec un intervalle de confiance obtenu par bootstrap par
+  blocs de 1\,km, ce qui respecte la corrélation spatiale des erreurs.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{e6_temporal_arcachon_fr.png}
+\caption{Arcachon : a) différence entre la dernière et la première période ; b) cellules en changement
+significatif ; c) part significative comparée au taux de fausses alarmes, et changement médian avec
+son intervalle de confiance à 95\,\%.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Changements entre périodes (MNT filtrés, cellules de 50\,m).}\label{tab:temporal}
+\input{table_temporal_fr.tex}
+\end{table}
+
+\paragraph{Résultats.}
+\begin{itemize}
+\item \textbf{La partie aléatoire de $\sigma$ ne suffit pas.} Au test nul, \vTAfar\,\% des cellules
+  dépassent 1,96$\sigma_D$ au lieu de 5\,\%. Le seuil empirique est de \vTAzn\,$\sigma_D$. Le changement
+  détectable par cellule de 50\,m est donc d'environ \vTAmdc\m{} à Arcachon et \vTBmdc\m{} à Brest.
+\item \textbf{Aucun changement morphologique détectable.} Entre toutes les paires de périodes, la part
+  de cellules en changement significatif vaut \vTAsigMin{} à \vTAsigMax\,\% à Arcachon et \vTBsigMin{}
+  à \vTBsigMax\,\% à Brest, soit le taux de fausses alarmes. Aucune érosion ni aucun dépôt supérieur à
+  environ 35--50\,cm n'apparaît entre 2023 et 2026 à l'échelle de 50\,m.
+\item \textbf{Un changement d'ensemble non interprétable.} La médiane du domaine baisse de \vTAflMed\,cm
+  à Arcachon et de \vTBflMed\,cm à Brest entre la première et la dernière période. Ce changement,
+  significatif au sens statistique, est commun aux deux sites, ce qui exclut une explication
+  morphologique. Il est du même ordre que les termes systématiques connus. Selon la trace, le biais
+  vaut \vTAbiasA\,cm (passe 113) ou \vTAbiasB\,cm (passe 348), et la proportion de chaque trace varie
+  d'une période à l'autre. Les versions de traitement (PGD/PID) diffèrent d'environ 1\,cm. Les niveaux
+  d'eau de la Gironde, eux, restent stables à 1--2\,cm près selon l'année et la version. Pour suivre
+  des changements de volume de quelques centimètres, il faudrait corriger le biais de chaque trace sur
+  des surfaces stables.
+\item \textbf{Saisons.} L'écart hiver moins été est nul : \vTAwsMed\,cm et \vTAwsSig\,\% de cellules
+  significatives à Arcachon.
+\end{itemize}
+
+\emph{En résumé, SWOT fournit un MNT d'estran par période (environ un an et dix passages de basse mer
+à Arcachon). Ce MNT ne détecte que les changements de plusieurs décimètres : bancs mobiles, chenaux,
+rechargements. Le suivi saisonnier fin des vasières n'est pas atteignable avec les produits actuels.}

@@ -60,7 +60,7 @@ T_LOW = s["low_tide_max_ign69"]
 MARGIN = s["emerged_margin_m"]
 
 passes = pd.read_csv(TABLES / f"axis1_passes_{name}.csv")
-H, E, CT, LV, NM, CN, SG = [], [], [], [], [], [], []
+H, E, CT, LV, WF, SG = [], [], [], [], [], []
 keep = []
 for r in passes.itertuples():
     z = np.load(work / "passes" / f"{r.granule}.npz", allow_pickle=True)
@@ -68,12 +68,11 @@ for r in passes.itertuples():
         continue
     h, nm, cn = z["h"], z["nmad"], z["count"]
     em = intertidal.emerged_cells(h, nm, cn, r.tide_ign69, k=2.0, floor=MARGIN)
-    H.append(h)
+    H.append(h.astype(np.float32))
     E.append(em)
-    CT.append(z["ct"])
-    NM.append(nm)
-    CN.append(cn)
-    SG.append(z["sig0"])
+    CT.append(z["ct"].astype(np.float32))
+    WF.append(z["water"].astype(np.float32))
+    SG.append(z["sigma"].astype(np.float32) if "sigma" in z.files else np.full(h.shape, np.nan, np.float32))
     LV.append(r.tide_ign69)
     keep.append(r)
 H, E, CT = np.stack(H), np.stack(E), np.stack(CT)
@@ -81,6 +80,18 @@ LV = np.array(LV)
 low = LV <= T_LOW
 dem1, n_em = intertidal.combine_passes(H[low], E[low], min_passes=1)
 dem2, _ = intertidal.combine_passes(H[low], E[low], min_passes=2)
+# filtered variant (fixed rule, same for all sites): per pass, predicted sigma <= 0.3 m; per cell, the PIXC
+# classifies the emerged surface as water (bright wet sediment) in the majority of the emerged passes. It
+# removes the land-like cells (rocky shores, banks, layover from nearby slopes), see scripts/diagnostics
+WF, SG = np.stack(WF), np.stack(SG)
+import warnings  # noqa: E402
+
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", RuntimeWarning)
+    wet_frac = np.nanmedian(np.where(E[low], WF[low], np.nan), axis=0)
+SIG_MAX, WET_MIN = 0.3, 0.5
+demf, _ = intertidal.combine_passes(H[low], E[low] & ~(SG[low] > SIG_MAX), min_passes=1)
+demf = np.where(wet_frac >= WET_MIN, demf, np.nan)
 
 # sensitivity of the DEM to the low-tide threshold (all other settings fixed)
 sens = []
@@ -98,14 +109,16 @@ pd.DataFrame(sens).to_csv(TABLES / f"axis1_swot_sensitivity_tide_{name}.csv", in
 print(pd.DataFrame(sens).round(3).to_string(index=False), flush=True)
 write_geotiff(work / "dem_swot_50m.tif", dem1.astype(np.float32), g)
 write_geotiff(work / "dem_swot_50m_n.tif", n_em.astype(np.float32), g)
-np.savez_compressed(work / "axis1_swot_arrays.npz", dem1=dem1, dem2=dem2, n_em=n_em, ref50=ref50, dom50=dom50)
+np.savez_compressed(work / "axis1_swot_arrays.npz", dem1=dem1, dem2=dem2, demf=demf, wet_frac=wet_frac, n_em=n_em,
+                    ref50=ref50, dom50=dom50)
 
 # --- global validation
 res = {}
-for label, dem in (("swot_direct_min1pass", dem1), ("swot_direct_min2pass", dem2)):
+for label, dem in (("swot_direct_min1pass", dem1), ("swot_direct_min2pass", dem2), ("swot_direct_filtered", demf)):
     m = dom50 & np.isfinite(dem)
     st = stats.error_stats(dem[m], ref50[m])
     st["coverage_of_domain"] = float(m.sum() / dom50.sum())
+    st["frac_abs_gt_1m"] = float(np.mean(np.abs(dem[m] - ref50[m]) > 1)) if m.any() else np.nan
     res[label] = st
 # reference-elevation dependent errors
 m = dom50 & np.isfinite(dem1)

@@ -44,6 +44,8 @@ for r in passes.itertuples():
     if not keep[-1]:
         continue
     em = intertidal.emerged_cells(z["h"], z["nmad"], z["count"], r.tide_ign69, k=2.0, floor=s["emerged_margin_m"])
+    # same filtered variant as the DEM of step 11: sigma <= 0.3 m per pass, cells classified wet (majority)
+    em &= (z["sigma"] <= 0.3) & (arr["wet_frac"] >= 0.5)
     H.append(np.where(em & dom50, z["h"], np.nan))
     V.append((A * z["sigma"]) ** 2)
 H, V = np.stack(H), np.stack(V)

@@ -1,0 +1,22 @@
+{
+ "pixc_subset_MB_per_acquisition": 51.67149845954277,
+ "pixc_full_granule_GB": 0.9,
+ "subset_reduction_factor": 17.417725957854174,
+ "pixc_download_thread_seconds_per_acquisition": 65.26289734236582,
+ "pixc_gridding_cpu_seconds_per_acquisition": 2.97887323943662,
+ "acquisitions_per_year_per_tile": 17.509587727708535,
+ "per_site_per_year": {
+  "n_acquisitions_2_tiles": 35.01917545541707,
+  "subset_volume_GB": 1.8094932705990412,
+  "full_granule_volume_GB": 31.517257909875365,
+  "download_thread_hours": 0.6348480146558836,
+  "gridding_cpu_minutes": 1.7386280771879603
+ },
+ "scenario_30_sites_per_year": {
+  "n_acquisitions_2_tiles": 1050.575263662512,
+  "subset_volume_GB": 54.284798117971235,
+  "full_granule_volume_GB": 945.517737296261,
+  "download_thread_hours": 19.045440439676508,
+  "gridding_cpu_minutes": 52.15884231563881
+ }
+}

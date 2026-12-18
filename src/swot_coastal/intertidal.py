@@ -45,7 +45,9 @@ def combine_passes(heights, emerged, min_passes=1):
     ``heights``/``emerged``: arrays of shape (n_pass, ny, nx). Returns
     ``(dem, n_used)``; cells with fewer than ``min_passes`` emerged passes are NaN.
     """
-    h = np.where(np.asarray(emerged, bool), np.asarray(heights, float), np.nan)
+    hh = np.asarray(heights)
+    hh = hh if np.issubdtype(hh.dtype, np.floating) else hh.astype(float)  # keep float32 stacks light
+    h = np.where(np.asarray(emerged, bool), hh, np.nan)
     n = np.isfinite(h).sum(axis=0)
     with np.errstate(all="ignore"):
         import warnings

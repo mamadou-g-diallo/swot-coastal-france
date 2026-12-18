@@ -1,0 +1,10 @@
+step,items,wall_minutes,threads,seconds_per_item,stored_MB,stored_files,MB_per_item
+"PIXC subsetting, Arcachon (OPeNDAP)",114,51.1,3,26.894736842105264,5712.855881,115.0,49.67700766086957
+"PIXC subsetting, Brest (OPeNDAP)",202,83.9,2,24.92079207920792,11430.855712,213.0,53.665989258215966
+"Raster 100 m subsetting, Gironde (OPeNDAP)",305,35.8,2,7.0426229508196725,1439.831133,304.0,4.736286621710526
+"Sentinel-2 NDWI masks, Arcachon",147,19.4,3,7.918367346938775,1047.985719,147.0,7.129154551020409
+"Sentinel-2 NDWI masks, Brest",503,40.6,3,4.842942345924453,1788.453936,503.0,3.5555744254473165
+"Axis 1 per-pass gridding, Arcachon",114,5.7,1,3.0,,,
+"Axis 1 per-pass gridding, Brest",213,10.5,1,2.9577464788732395,,,
+"Axis 2 profiles and validation, Gironde",203,4.5,1,1.3300492610837438,,,
+"Litto3D download and 10-m aggregation, Brest",34,48.4,1,85.41176470588235,,,

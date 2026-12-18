@@ -62,21 +62,30 @@ pixc_full_gb = 0.9           # one PIXC tile (granule) as archived at PO.DAAC, m
 days_per_cycle = 20.86       # SWOT science orbit repeat
 pixc = tab[tab["step"].str.startswith("PIXC")]
 mb_item = float(pixc["MB_per_item"].mean()) if len(pixc) else float("nan")
+# thread-seconds per acquisition of the OPeNDAP subsetting (network-bound, not CPU)
 s_item = float((pixc["seconds_per_item"] * pixc["threads"]).mean()) if len(pixc) else float("nan")
+grid = tab[tab["step"].str.startswith("Axis 1 per-pass")]
+g_item = float(grid["seconds_per_item"].mean()) if len(grid) else float("nan")
 acq_per_year_per_tile = 365.25 / days_per_cycle
 summary = {
     "pixc_subset_MB_per_acquisition": mb_item,
     "pixc_full_granule_GB": pixc_full_gb,
     "subset_reduction_factor": pixc_full_gb * 1000 / mb_item if mb_item == mb_item else None,
-    "pixc_cpu_seconds_per_acquisition": s_item,
+    "pixc_download_thread_seconds_per_acquisition": s_item,
+    "pixc_gridding_cpu_seconds_per_acquisition": g_item,
     "acquisitions_per_year_per_tile": acq_per_year_per_tile,
     "per_site_per_year": {
         "n_acquisitions_2_tiles": 2 * acq_per_year_per_tile,
         "subset_volume_GB": 2 * acq_per_year_per_tile * mb_item / 1000,
         "full_granule_volume_GB": 2 * acq_per_year_per_tile * pixc_full_gb,
-        "processing_hours_one_core": 2 * acq_per_year_per_tile * s_item / 3600,
+        "download_thread_hours": 2 * acq_per_year_per_tile * s_item / 3600,
+        "gridding_cpu_minutes": 2 * acq_per_year_per_tile * g_item / 60,
     },
 }
+# scenario (assumption): 30 tidal-flat sites of the French Atlantic and Channel coasts, 2 PIXC tiles each
+N_SITES = 30
+k = summary["per_site_per_year"]
+summary["scenario_30_sites_per_year"] = {key: N_SITES * val for key, val in k.items()}
 (TABLES / "production_summary.json").write_text(json.dumps(summary, indent=1, default=float))
 print(tab.round(2).to_string(index=False), flush=True)
 print(json.dumps(summary, indent=1, default=float), flush=True)

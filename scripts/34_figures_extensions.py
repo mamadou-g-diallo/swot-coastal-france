@@ -253,22 +253,25 @@ for nm in ("arcachon", "brest"):
     mapax(axs[1], tr("b) Changements significatifs (rouge : érosion, bleu : dépôt)", "b) Significant changes (red: erosion, blue: accretion)"))
     crop(axs[1], d, g50)
     axs[1].set_ylabel("")
+    axs[0].figure.axes[-1].set_ylabel("m")
     ch = pd.DataFrame(js["changes"])
-    lab = [f"{r['from']}→{r['to']}" for r in js["changes"]]
+    SEAS = {"winter": tr("hiver", "winter"), "summer": tr("été", "summer")}
+    lab = [f"{SEAS.get(r['from'], r['from'])}→{SEAS.get(r['to'], r['to'])}" for r in js["changes"]]
     xx = np.arange(len(ch))
     axs[2].bar(xx, ch["frac_significant"] * 100, color=C_ARC if nm == "arcachon" else C_BRE)
     axs[2].axhline(5, color="k", ls="--", lw=1, label=tr("taux de fausses alarmes (test nul)", "false-alarm rate (null test)"))
     for i_, r in ch.iterrows():
         axs[2].text(i_, r["frac_significant"] * 100 + 0.3,
                     f"{dec(r['median_change_m'] * 100, 1)} cm\n[{dec(r['median_ci95_lo'] * 100, 1)} ; {dec(r['median_ci95_hi'] * 100, 1)}]",
-                    ha="center", fontsize=8)
+                    ha="center", va="bottom", fontsize=8)
+    axs[2].set_ylim(0, max(8.5, ch["frac_significant"].max() * 100 * 1.6))
     axs[2].set_xticks(xx, lab)
     axs[2].set_ylabel(tr("cellules en changement significatif (%)", "cells with a significant change (%)"))
     axs[2].set_title(tr("c) Part significative et Δz médian [IC 95 %]", "c) Significant share and median Δz [95 % CI]"))
-    axs[2].legend(fontsize=8)
+    axs[2].legend(fontsize=8, loc="upper left")
     txt = "\n".join(f"{r.period} : {r.start} → {r.end} ({r.n_passes} {tr('passages', 'passes')})"
                     for r in per.iloc[:npd].itertuples())
-    axs[2].text(0.02, 0.98, txt, transform=axs[2].transAxes, va="top", fontsize=8)
+    axs[2].text(0.0, -0.17, txt, transform=axs[2].transAxes, va="top", fontsize=8)
     save(fig, f"e6_temporal_{nm}")
 
 # ---------------------------------------------------------------- E7 Sentinel-2 bathymetry calibrated by SWOT

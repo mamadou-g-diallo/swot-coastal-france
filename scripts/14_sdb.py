@@ -30,6 +30,7 @@ s = site(name)
 cfg = s.get("sdb", {})
 MIN_TIDE = cfg.get("min_tide_ign69", 2.0)
 MAX_SCENES = cfg.get("max_scenes", 12)
+MAX_CLOUD = cfg.get("max_cloud", 20)
 MIN_DEPTH_CAL = 0.3
 lo0, la0, lo1, la1 = s["bbox"]
 x, y = datum.to_lambert93([lo0, lo1, lo0, lo1], [la0, la0, la1, la1])
@@ -40,7 +41,7 @@ work = DATA / "work" / name
 with rasterio.open(DATA / "reference" / name / "ref_litto3d_10m_mean.tif") as src:
     lit = src.read(1)
 sw = np.load(work / "axis1_swot_arrays.npz")
-dem50 = sw["dem1"]
+dem50 = sw["demf"] if "demf" in sw.files else sw["dem1"]  # filtered SWOT DEM (step 11) as calibration source
 z_swot = np.repeat(np.repeat(dem50, f, axis=0), f, axis=1)[: g10.ny, : g10.nx]
 pad = ((0, g10.ny - z_swot.shape[0]), (0, g10.nx - z_swot.shape[1]))
 z_swot = np.pad(z_swot, pad, constant_values=np.nan)
@@ -62,11 +63,11 @@ inv = pd.read_csv(TABLES / f"inventory_{name}_s2.csv", parse_dates=["datetime"])
 inv["time"] = inv["datetime"].dt.tz_localize(None) if inv["datetime"].dt.tz is not None else inv["datetime"]
 inv["tide_ign69"] = tide.level_at(ser, inv["time"].to_numpy())
 inv["acq"] = inv["id"].str.split("_").str[0] + "_" + inv["id"].str.split("_").str[2].str[:8]
-cand = inv[(inv["tide_ign69"] >= MIN_TIDE) & (inv["cloud"] <= 20)]
+cand = inv[(inv["tide_ign69"] >= MIN_TIDE) & (inv["cloud"] <= MAX_CLOUD)]
 # one acquisition = one satellite and day: its MGRS tiles are merged
 cand = (cand.groupby("acq").agg(ids=("id", list), time=("time", "first"), tide_ign69=("tide_ign69", "mean"),
                                 cloud=("cloud", "max")).reset_index().sort_values("cloud"))
-print(f"{len(cand)} scènes candidates (marée >= {MIN_TIDE} m, nuages <= 20 %)", flush=True)
+print(f"{len(cand)} scènes candidates (marée >= {MIN_TIDE} m, nuages <= {MAX_CLOUD} %)", flush=True)
 items = {it.id: it for it in sentinel2.search(s["bbox"], s["sentinel2"]["start"], s["sentinel2"]["end"], 21)}
 cache = work / "sdb_scenes"
 cache.mkdir(parents=True, exist_ok=True)
@@ -106,10 +107,17 @@ for i, r in enumerate(cand.itertuples(), 1):
     if valid_water < 0.5:
         prog(i, f"{r.acq} rejetée (eau exploitable {valid_water:.0%})")
         continue
-    p = bathymetry.psdb(R["blue"], R["green"])
     depth_swot = lvl - z_swot
-    cal = water & np.isfinite(p) & np.isfinite(depth_swot) & (depth_swot >= MIN_DEPTH_CAL)
-    model = bathymetry.fit_linear(p[cal], depth_swot[cal])
+    # two log-ratio indices: blue/green (Stumpf et al. 2003) and green/red (Caballero & Stumpf 2020, turbid
+    # shallow water); the index kept is the one best correlated with the SWOT depths (satellite-only choice)
+    best = None
+    for ratio, (b1, b2) in (("blue_green", ("blue", "green")), ("green_red", ("green", "red"))):
+        p_ = bathymetry.psdb(R[b1], R[b2])
+        cal_ = water & np.isfinite(p_) & np.isfinite(depth_swot) & (depth_swot >= MIN_DEPTH_CAL)
+        m_ = bathymetry.fit_linear(p_[cal_], depth_swot[cal_])
+        if best is None or (np.isfinite(m_["r"]) and m_["r"] > best[3]["r"]):
+            best = (ratio, p_, cal_, m_)
+    ratio, p, cal, model = best
     depth_lit = lvl - lit
     oracle = bathymetry.fit_linear(p[cal], depth_lit[cal])  # same cells, Litto3D depths
     z = lvl - bathymetry.apply_linear(p, model)
@@ -120,7 +128,7 @@ for i, r in enumerate(cand.itertuples(), 1):
     st_sub = stats.error_stats(z[sub & (depth_lit < 10)], lit[sub & (depth_lit < 10)])
     st_cal = stats.error_stats(z[cal], lit[cal])
     red_med = float(np.nanmedian(R["red"][water]))
-    scene_rows.append({"id": r.acq, "time": r.time, "tide_ign69": lvl, "cloud": r.cloud,
+    scene_rows.append({"id": r.acq, "ratio": ratio, "time": r.time, "tide_ign69": lvl, "cloud": r.cloud,
                        "usable_water_fraction": float(valid_water), "red_median": red_med,
                        "n_cal": model["n"], "r_cal": model["r"],
                        "cal_depth_p95": float(np.percentile(depth_swot[cal], 95)) if cal.any() else np.nan, "m1": model["m1"], "m0": model["m0"],
@@ -131,7 +139,7 @@ for i, r in enumerate(cand.itertuples(), 1):
         for row in by_depth(arr, lit, depth_lit, water):
             val_rows.append({"id": r.acq, "calibration": lab, **row})
     Zs.append(z)
-    prog(i, f"{r.acq} marée {lvl:+.2f} m, r_cal {model['r']:.2f}, sous-marin NMAD {st_sub['nmad']:.2f} m")
+    prog(i, f"{r.acq} {ratio} marée {lvl:+.2f} m, r_cal {model['r']:.2f}, sous-marin NMAD {st_sub['nmad']:.2f} m")
 
 sc = pd.DataFrame(scene_rows)
 sc.to_csv(TABLES / f"sdb_scenes_{name}.csv", index=False)
@@ -159,6 +167,6 @@ summary = {"site": name, "min_tide": MIN_TIDE, "n_scenes_used": int(len(sc)), "z
 (TABLES / f"sdb_summary_{name}.json").write_text(json.dumps(summary, indent=1, default=float))
 np.savez_compressed(work / "sdb_arrays.npz", z_sdb=Zc.astype(np.float32), n_scenes=nsc.astype(np.int16),
                     litto3d=lit.astype(np.float32), z_swot=z_swot.astype(np.float32), inside=inside)
-print(sc.round(3).to_string(index=False), flush=True)
+print(sc.drop(columns=['time']).round(3).to_string(index=False), flush=True)
 print(comp.round(3).to_string(index=False), flush=True)
 print(json.dumps(summary, indent=1, default=float), flush=True)
